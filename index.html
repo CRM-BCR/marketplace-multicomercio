@@ -1343,7 +1343,7 @@
                         </div>
                     </div>
                 `;
-                cargarDatosCierreCaja();
+                cargarDatosCierreCaja(true);
             }
         }
 
@@ -1551,10 +1551,10 @@
                     });
                 }
 
-                let ventasTotalesCerradas = pedidos.filter(p => p.estatus === 'Concretado').length;
-                let ingresosTotales = pedidos.filter(p => p.estatus === 'Concretado').reduce((acc, i) => acc + (i.total || 0), 0);
-                let ventasAbiertas = pedidos.filter(p => p.estatus === 'Pendiente' || !p.estatus).length;
-                let ventasCerradas = pedidos.filter(p => p.estatus === 'Concretado' || p.estatus === 'No Concretado').length;
+                let ventasTotalesCerradas = pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado').length;
+                let ingresosTotales = pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado').reduce((acc, i) => acc + (parseFloat(i.total) || 0), 0);
+                let ventasAbiertas = pedidos.filter(p => !p.estatus || (p.estatus || '').toLowerCase().trim() === 'pendiente').length;
+                let ventasCerradas = pedidos.filter(p => ['concretado', 'no concretado'].includes((p.estatus || '').toLowerCase().trim())).length;
 
                 if (document.getElementById('stat-totales')) document.getElementById('stat-totales').innerText = ventasTotalesCerradas;
                 if (document.getElementById('stat-ingresos')) document.getElementById('stat-ingresos').innerText = `$${ingresosTotales.toFixed(2)}`;
@@ -1683,26 +1683,33 @@
                 const diaFiltro = document.getElementById('cierre-filtro-dia')?.value || '';
                 const mesFiltro = document.getElementById('cierre-filtro-mes')?.value || '';
 
-                const [{ data: pedidosData }, { data: productosData }, { data: cierresData }] = await Promise.all([
+                const [{ data: pedidosData, error: errPedidos }, { data: productosData, error: errProd }, { data: cierresData, error: errCierres }] = await Promise.all([
                     supabaseClient.from('pedidos_marketplace').select('*'),
                     supabaseClient.from('productos_marketplace').select('*'),
                     supabaseClient.from('cierres_caja_marketplace').select('*').order('fecha_cierre', { ascending: false })
                 ]);
+
+                if (errPedidos) console.error('Error pedidos_marketplace:', errPedidos);
+                if (errProd) console.error('Error productos_marketplace:', errProd);
+                if (errCierres) console.warn('Aviso cierres_caja_marketplace:', errCierres);
 
                 const pedidosComercio = (pedidosData || []).filter(p => {
                     const cEmail = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
                     return cEmail === comercioId || cEmail.includes(comercioId) || comercioId.includes(cEmail);
                 });
 
-                const concretadas = pedidosComercio.filter(p => p.estatus === 'Concretado');
+                const concretadas = pedidosComercio.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado');
 
                 const filtradasPeriodo = concretadas.filter(o => {
-                    const fechaStr = o.created_at ? new Date(o.created_at).toISOString().split('T')[0] : '';
+                    const fechaCierreStr = o.datos_pago?.fecha_cierre ? new Date(o.datos_pago.fecha_cierre).toISOString().split('T')[0] : '';
+                    const fechaCreacionStr = o.created_at ? new Date(o.created_at).toISOString().split('T')[0] : '';
+                    const fechaEfectiva = fechaCierreStr || fechaCreacionStr;
+
                     if (filtrarPorDiaEstricto && diaFiltro) {
-                        return fechaStr === diaFiltro;
+                        return fechaEfectiva === diaFiltro || fechaCreacionStr === diaFiltro;
                     }
                     if (mesFiltro) {
-                        return fechaStr.startsWith(mesFiltro);
+                        return fechaEfectiva.startsWith(mesFiltro) || fechaCreacionStr.startsWith(mesFiltro);
                     }
                     return true;
                 });
