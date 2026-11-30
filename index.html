@@ -103,6 +103,86 @@
         </div>
     </div>
 
+    <!-- Modal Forma de Pago al Concretar Venta -->
+    <div id="modal-forma-pago" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-2xl w-full max-w-lg relative border border-slate-700">
+            <button onclick="cerrarModalFormaPago()" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-xl">&times;</button>
+            <h3 id="modal-pago-titulo" class="text-xl font-bold mb-1 text-emerald-400">Forma de Pago</h3>
+            <p id="modal-pago-subtitulo" class="text-xs text-slate-400 mb-4">Completa los datos del cobro para cerrar la orden como Concretada.</p>
+
+            <form id="form-forma-pago" onsubmit="confirmarConcretarConPago(event)" class="space-y-4">
+                <input type="hidden" id="pago-orden-id">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nombre del Cliente</label>
+                    <input type="text" id="pago-cliente-nombre" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Forma de Pago</label>
+                    <select id="pago-metodo" onchange="onCambioMetodoPago()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Pago Móvil">Pago Móvil</option>
+                        <option value="Tarjeta de Débito">Tarjeta de Débito</option>
+                        <option value="Efectivo">Efectivo</option>
+                    </select>
+                </div>
+
+                <!-- Campos: Pago Móvil -->
+                <div id="campos-pago-movil" class="hidden space-y-3 bg-slate-800/70 p-4 rounded-xl border border-slate-700">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Número de Referencia</label>
+                        <input type="text" id="pm-referencia" placeholder="Ej. 00481923" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Monto</label>
+                            <input type="number" step="0.01" id="pm-monto" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Teléfono</label>
+                            <input type="text" id="pm-telefono" placeholder="Ej. 04121234567" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Banco</label>
+                        <select id="pm-banco" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                            <option value="">Selecciona el banco...</option>
+                            <option value="Lista de Bancos Pendiente">Lista de bancos pendiente por configurar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Campos: Tarjeta de Débito -->
+                <div id="campos-tarjeta-debito" class="hidden space-y-3 bg-slate-800/70 p-4 rounded-xl border border-slate-700">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Últimos 4 Dígitos de la Tarjeta</label>
+                        <input type="text" id="td-ultimos4" maxlength="4" pattern="\d{4}" placeholder="Ej. 4821" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                    </div>
+                </div>
+
+                <!-- Campos: Efectivo -->
+                <div id="campos-efectivo" class="hidden space-y-3 bg-slate-800/70 p-4 rounded-xl border border-slate-700">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cantidad Pagada en Efectivo</label>
+                            <input type="number" step="0.01" id="ef-monto-recibido" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Vuelto (Opcional)</label>
+                            <input type="number" step="0.01" id="ef-vuelto" placeholder="0.00 (si aplica)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+                    <button type="button" onclick="cerrarModalFormaPago()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl text-sm font-semibold transition">Cancelar</button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-md">Guardar y Concretar Venta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Script de Configuración y Lógica -->
     <script src="config.js"></script>
     <script>
@@ -112,6 +192,7 @@
         let usuarioActual = null;
         let datosSesionRol = null;
         let cacheCatalogoDueno = [];
+        let ordenEnCierrePago = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             verTiendaPublica();
@@ -751,26 +832,26 @@
         }
 
         async function guardarUsuarioModal(e) {
-    e.preventDefault();
-    const id = document.getElementById('usuario-edit-id').value;
-    const rol = (datosSesionRol && datosSesionRol.rol === 'Dueño de Negocio') ? 'Vendedor' : document.getElementById('modal-rol').value;
-    const comercio_email = document.getElementById('modal-comercio').value.trim();
-    const duenoActual = (datosSesionRol && datosSesionRol.email)
-        ? datosSesionRol.email.trim()
-        : ((usuarioActual && usuarioActual.email) ? usuarioActual.email.trim() : comercio_email);
-    const nombre = document.getElementById('modal-nombre').value.trim();
-    const email = document.getElementById('modal-email').value.trim();
-    const telefono = document.getElementById('modal-telefono').value.trim() || 'N/A';
+            e.preventDefault();
+            const id = document.getElementById('usuario-edit-id').value;
+            const rol = (datosSesionRol && datosSesionRol.rol === 'Dueño de Negocio') ? 'Vendedor' : document.getElementById('modal-rol').value;
+            const comercio_email = document.getElementById('modal-comercio').value.trim();
+            const duenoActual = (datosSesionRol && datosSesionRol.email)
+                ? datosSesionRol.email.trim()
+                : ((usuarioActual && usuarioActual.email) ? usuarioActual.email.trim() : comercio_email);
+            const nombre = document.getElementById('modal-nombre').value.trim();
+            const email = document.getElementById('modal-email').value.trim();
+            const telefono = document.getElementById('modal-telefono').value.trim() || 'N/A';
 
-    const datosUsuario = {
-        comercio_email: comercio_email,
-        dueno_email: duenoActual,
-        nombre: nombre,
-        email: email,
-        telefono: telefono,
-        rol: rol,
-        activo: true
-    };
+            const datosUsuario = {
+                comercio_email: comercio_email,
+                dueno_email: duenoActual,
+                nombre: nombre,
+                email: email,
+                telefono: telefono,
+                rol: rol,
+                activo: true
+            };
 
             if (id) {
                 const { error } = await supabaseClient.from('vendedores_comercio').update(datosUsuario).eq('id', id);
@@ -1402,7 +1483,7 @@
                                         <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${est === 'Concretado' ? 'bg-emerald-100 text-emerald-800' : est === 'No Concretado' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${est}</span></td>
                                         <td class="p-3 space-x-1">
                                             ${puedeModificarEstatus ? `
-                                                <button onclick="cambiarEstatusOrden('${o.id}', 'Concretado')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Concretar</button>
+                                                <button onclick='abrirModalFormaPago(${JSON.stringify(o)})' class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Concretar</button>
                                                 <button onclick="cambiarEstatusOrden('${o.id}', 'No Concretado')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Cerrar/No</button>
                                             ` : `<span class="text-xs text-slate-400 italic">Bloqueada (Solo Dueño)</span>`}
                                             <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-semibold">PDF T&C</button>
@@ -1434,6 +1515,25 @@
                 </div>
             `).join('') : '<p class="text-slate-500">Sin productos</p>';
 
+            let pagoHtml = '';
+            if (orden.datos_pago) {
+                const dp = orden.datos_pago;
+                pagoHtml = `
+                    <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-xs space-y-1">
+                        <p class="font-bold text-emerald-900">Detalle de Forma de Pago</p>
+                        <p><strong>Forma de Pago:</strong> ${dp.metodo || 'N/A'}</p>
+                        <p><strong>Nombre del Cliente:</strong> ${dp.cliente_nombre || orden.cliente_nombre || 'N/A'}</p>
+                        ${dp.referencia ? `<p><strong>Número de Referencia:</strong> ${dp.referencia}</p>` : ''}
+                        ${dp.monto !== undefined && dp.monto !== null ? `<p><strong>Monto:</strong> $${dp.monto}</p>` : ''}
+                        ${dp.telefono ? `<p><strong>Teléfono:</strong> ${dp.telefono}</p>` : ''}
+                        ${dp.banco ? `<p><strong>Banco:</strong> ${dp.banco}</p>` : ''}
+                        ${dp.ultimos_4_digitos ? `<p><strong>Últimos 4 Dígitos:</strong> ${dp.ultimos_4_digitos}</p>` : ''}
+                        ${dp.monto_efectivo !== undefined && dp.monto_efectivo !== null ? `<p><strong>Efectivo Recibido:</strong> $${dp.monto_efectivo}</p>` : ''}
+                        ${dp.vuelto !== undefined && dp.vuelto !== null ? `<p><strong>Vuelto:</strong> $${dp.vuelto}</p>` : ''}
+                    </div>
+                `;
+            }
+
             document.getElementById('modal-orden-contenido').innerHTML = `
                 <div class="space-y-3">
                     <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-xs space-y-1">
@@ -1442,6 +1542,7 @@
                         <p><strong>Comercio Afiliado:</strong> ${orden.comercio_email || orden.dueno_email || 'polar'}</p>
                         <p><strong>Vendedor Asignado:</strong> ${orden.vendedor_email || 'Sin asignar'}</p>
                     </div>
+                    ${pagoHtml}
                     <div>
                         <h4 class="font-bold text-slate-900 mb-1">Datos del Cliente</h4>
                         <p class="text-xs text-slate-600"><strong>Nombre:</strong> ${orden.cliente_nombre}</p>
@@ -1495,6 +1596,99 @@
                     alert('Selección inválida.');
                 }
             }
+        }
+
+        function abrirModalFormaPago(orden) {
+            ordenEnCierrePago = orden;
+            document.getElementById('pago-orden-id').value = orden.id;
+            document.getElementById('pago-cliente-nombre').value = orden.cliente_nombre || '';
+            document.getElementById('pago-metodo').value = '';
+
+            document.getElementById('pm-referencia').value = '';
+            document.getElementById('pm-monto').value = orden.total || '';
+            document.getElementById('pm-telefono').value = orden.cliente_telefono || '';
+            document.getElementById('pm-banco').value = '';
+            document.getElementById('td-ultimos4').value = '';
+            document.getElementById('ef-monto-recibido').value = '';
+            document.getElementById('ef-vuelto').value = '';
+
+            document.getElementById('modal-pago-titulo').innerText = `Forma de Pago — ${orden.numero_orden}`;
+            document.getElementById('modal-pago-subtitulo').innerText = `Total de la orden: $${orden.total || 0} | Cliente: ${orden.cliente_nombre || 'N/A'}`;
+
+            onCambioMetodoPago();
+            document.getElementById('modal-forma-pago').classList.remove('hidden');
+        }
+
+        function cerrarModalFormaPago() {
+            ordenEnCierrePago = null;
+            document.getElementById('modal-forma-pago').classList.add('hidden');
+        }
+
+        function onCambioMetodoPago() {
+            const metodo = document.getElementById('pago-metodo').value;
+            document.getElementById('campos-pago-movil').classList.toggle('hidden', metodo !== 'Pago Móvil');
+            document.getElementById('campos-tarjeta-debito').classList.toggle('hidden', metodo !== 'Tarjeta de Débito');
+            document.getElementById('campos-efectivo').classList.toggle('hidden', metodo !== 'Efectivo');
+
+            document.getElementById('pm-referencia').required = (metodo === 'Pago Móvil');
+            document.getElementById('pm-monto').required = (metodo === 'Pago Móvil');
+            document.getElementById('pm-telefono').required = (metodo === 'Pago Móvil');
+            document.getElementById('pm-banco').required = (metodo === 'Pago Móvil');
+
+            document.getElementById('td-ultimos4').required = (metodo === 'Tarjeta de Débito');
+
+            document.getElementById('ef-monto-recibido').required = (metodo === 'Efectivo');
+            document.getElementById('ef-vuelto').required = false;
+        }
+
+        async function confirmarConcretarConPago(e) {
+            e.preventDefault();
+            const idOrden = document.getElementById('pago-orden-id').value;
+            const clienteNombre = document.getElementById('pago-cliente-nombre').value.trim();
+            const metodo = document.getElementById('pago-metodo').value;
+
+            if (!metodo) {
+                alert('Selecciona una forma de pago.');
+                return;
+            }
+
+            const detallesPago = {
+                metodo: metodo,
+                cliente_nombre: clienteNombre,
+                registrado_por: (usuarioActual && usuarioActual.email) ? usuarioActual.email : 'vendedor',
+                fecha_cierre: new Date().toISOString()
+            };
+
+            if (metodo === 'Pago Móvil') {
+                detallesPago.referencia = document.getElementById('pm-referencia').value.trim();
+                detallesPago.monto = parseFloat(document.getElementById('pm-monto').value);
+                detallesPago.telefono = document.getElementById('pm-telefono').value.trim();
+                detallesPago.banco = document.getElementById('pm-banco').value;
+            } else if (metodo === 'Tarjeta de Débito') {
+                detallesPago.ultimos_4_digitos = document.getElementById('td-ultimos4').value.trim();
+            } else if (metodo === 'Efectivo') {
+                const vueltoVal = document.getElementById('ef-vuelto').value.trim();
+                detallesPago.monto_efectivo = parseFloat(document.getElementById('ef-monto-recibido').value);
+                detallesPago.vuelto = vueltoVal !== '' ? parseFloat(vueltoVal) : 0;
+            }
+
+            const { error } = await supabaseClient
+                .from('pedidos_marketplace')
+                .update({
+                    estatus: 'Concretado',
+                    cliente_nombre: clienteNombre,
+                    datos_pago: detallesPago
+                })
+                .eq('id', idOrden);
+
+            if (error) {
+                alert('Error al guardar forma de pago y concretar orden: ' + error.message);
+                return;
+            }
+
+            alert('¡Venta concretada y forma de pago registrada con éxito!');
+            cerrarModalFormaPago();
+            cargarEstadisticasDueno();
         }
 
         async function cambiarEstatusOrden(idOrden, nuevoEstatus) {
