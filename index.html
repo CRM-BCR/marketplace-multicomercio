@@ -148,7 +148,33 @@
                         <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Banco</label>
                         <select id="pm-banco" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
                             <option value="">Selecciona el banco...</option>
-                            <option value="Lista de Bancos Pendiente">Lista de bancos pendiente por configurar</option>
+                            <option value="0001 - Banco Central de Venezuela (BCV)">0001 - Banco Central de Venezuela (BCV)</option>
+                            <option value="0102 - Banco de Venezuela">0102 - Banco de Venezuela</option>
+                            <option value="0104 - Banco Venezolano de Crédito">0104 - Banco Venezolano de Crédito</option>
+                            <option value="0105 - Banco Mercantil">0105 - Banco Mercantil</option>
+                            <option value="0108 - BBVA Provincial">0108 - BBVA Provincial</option>
+                            <option value="0114 - Bancaribe (Banco del Caribe)">0114 - Bancaribe (Banco del Caribe)</option>
+                            <option value="0115 - Banco Exterior">0115 - Banco Exterior</option>
+                            <option value="0128 - Banco Caroní">0128 - Banco Caroní</option>
+                            <option value="0134 - Banesco">0134 - Banesco</option>
+                            <option value="0137 - Banco Sofitasa">0137 - Banco Sofitasa</option>
+                            <option value="0138 - Banco Plaza">0138 - Banco Plaza</option>
+                            <option value="0146 - Bangente (Banco de la Gente Emprendedora)">0146 - Bangente (Banco de la Gente Emprendedora)</option>
+                            <option value="0151 - BFC Banco Fondo Común">0151 - BFC Banco Fondo Común</option>
+                            <option value="0156 - 100% Banco">0156 - 100% Banco</option>
+                            <option value="0157 - DelSur Banco Universal">0157 - DelSur Banco Universal</option>
+                            <option value="0163 - Banco del Tesoro">0163 - Banco del Tesoro</option>
+                            <option value="0166 - Banco Agrícola de Venezuela">0166 - Banco Agrícola de Venezuela</option>
+                            <option value="0168 - Bancrecer">0168 - Bancrecer</option>
+                            <option value="0169 - R4 Banco Microfinanciero (antes Mi Banco)">0169 - R4 Banco Microfinanciero (antes Mi Banco)</option>
+                            <option value="0171 - Banco Activo">0171 - Banco Activo</option>
+                            <option value="0172 - Bancamiga">0172 - Bancamiga</option>
+                            <option value="0173 - Banco Internacional de Desarrollo">0173 - Banco Internacional de Desarrollo</option>
+                            <option value="0174 - Banplus">0174 - Banplus</option>
+                            <option value="0175 - Banco Digital de los Trabajadores (antes Banco Bicentenario)">0175 - Banco Digital de los Trabajadores (antes Banco Bicentenario)</option>
+                            <option value="0177 - BANFANB (Banco de la Fuerza Armada Nacional Bolivariana)">0177 - BANFANB (Banco de la Fuerza Armada Nacional Bolivariana)</option>
+                            <option value="0178 - N58 Banco Digital">0178 - N58 Banco Digital</option>
+                            <option value="0191 - BNC (Banco Nacional de Crédito)">0191 - BNC (Banco Nacional de Crédito)</option>
                         </select>
                     </div>
                 </div>
@@ -1394,9 +1420,7 @@
                 if (document.getElementById('stat-totales')) document.getElementById('stat-totales').innerText = ventasTotalesCerradas;
                 if (document.getElementById('stat-ingresos')) document.getElementById('stat-ingresos').innerText = `$${ingresosTotales.toFixed(2)}`;
                 if (document.getElementById('stat-abiertas')) document.getElementById('stat-abiertas').innerText = ventasAbiertas;
-                if (document.getElementById('stat-cerradas')) document.getElementById('stat-cerradas').innerText = ventasCerradas;
-
-                if (!esVendedor) {
+                if (document.getElementById('stat-cerradas')) document.getElementById('stat-cerradas').innerText = ventasCerradas;if (!esVendedor) {
                     const ordenesSinAsignar = pedidos.filter(p => (!p.vendedor_email || p.vendedor_email === 'Sin asignar' || p.vendedor_email === 'undefined') && (p.estatus === 'Pendiente' || !p.estatus));
                     const alertaBox = document.getElementById('alerta-ordenes-pendientes');
                     const tablaPendientes = document.getElementById('tabla-ordenes-pendientes-asignar');
