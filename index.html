@@ -7,6 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
 
@@ -219,6 +220,7 @@
         let datosSesionRol = null;
         let cacheCatalogoDueno = [];
         let ordenEnCierrePago = null;
+        let cacheCierreActual = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             verTiendaPublica();
@@ -236,7 +238,6 @@
         async function determinarRolYDireccionar(email) {
             const emailLimpio = email.toLowerCase().trim();
             
-            // 1. Verificar si es Administrador fijo
             if (emailLimpio === 'elio.ravelo19@gmail.com') {
                 datosSesionRol = { rol: 'Administrador', comercio_email: 'Global', email: emailLimpio };
                 actualizarNavAuth();
@@ -244,17 +245,15 @@
                 return;
             }
 
-            // 2. Consultar en la tabla de usuarios/vendedores en Supabase
             const { data, error } = await supabaseClient.from('vendedores_comercio').select('*').ilike('email', emailLimpio).maybeSingle();
             
             if (data) {
                 datosSesionRol = data;
             } else {
-                // 3. Si no está en la tabla, verificar si es un Dueño de Negocio por nomenclatura o correo
                 if (emailLimpio.startsWith('negocio.') || emailLimpio.includes('antonio')) {
-                    datosSesionRol = { rol: 'Dueño de Negocio', comercio_email: 'polar', email: emailLimpio };
+                    datosSesionRol = { rol: 'Dueño de Negocio', comercio_email: 'polar', email: emailLimpio, activo: true };
                 } else {
-                    datosSesionRol = { rol: 'Vendedor', comercio_email: 'polar', email: emailLimpio };
+                    datosSesionRol = { rol: 'Vendedor', comercio_email: 'polar', email: emailLimpio, activo: true };
                 }
             }
 
@@ -1095,11 +1094,21 @@
             const main = document.getElementById('main-content');
             const comercioId = usuarioObj.comercio_email || usuarioObj.dueno_email || 'polar';
             const esVendedor = (usuarioObj.rol || '').toLowerCase() === 'vendedor';
+            const estaActivo = usuarioObj.activo !== false;
 
             main.innerHTML = `
-                <div class="mb-6">
-                    <h2 class="text-2xl font-bold text-slate-900">${esVendedor ? 'Panel de Vendedor' : 'Panel Dueño de Negocio'} (${comercioId})</h2>
-                    <p class="text-slate-500 text-sm">${esVendedor ? 'Gestión de tus pedidos asignados' : 'Administración de vendedores, stock y estadísticas de ventas'}</p>
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">${esVendedor ? 'Panel de Vendedor' : 'Panel Dueño de Negocio'} (${comercioId})</h2>
+                        <p class="text-slate-500 text-sm">${esVendedor ? 'Gestión de tus pedidos asignados y disponibilidad' : 'Administración de vendedores, stock, ventas y cierre de caja'}</p>
+                    </div>
+                    ${esVendedor ? `
+                    <div class="flex items-center space-x-3 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-xs font-semibold uppercase text-slate-500">Disponibilidad:</span>
+                        <span id="badge-estado-vendedor" class="px-2.5 py-1 text-xs rounded-full font-semibold ${estaActivo ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${estaActivo ? 'Activo' : 'Inactivo'}</span>
+                        <button onclick="toggleEstadoPropioVendedor()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition">${estaActivo ? 'Marcar Inactivo' : 'Activar para Pedidos'}</button>
+                    </div>
+                    ` : ''}
                 </div>
                 <div class="flex flex-col md:flex-row gap-6">
                     <div class="w-full md:w-64 bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col space-y-2 h-fit">
@@ -1107,6 +1116,7 @@
                         ${!esVendedor ? `<button onclick="cambiarTabDueno('panel-dueno')" id="btn-dueno-panel-dueno" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Panel del Dueño</button>` : ''}
                         ${!esVendedor ? `<button onclick="cambiarTabDueno('catalogo')" id="btn-dueno-catalogo" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Catálogo & Stock</button>` : ''}
                         <button onclick="cambiarTabDueno('estadisticas')" id="btn-dueno-estadisticas" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition shadow-sm">${esVendedor ? 'Mis Pedidos Asignados' : 'Ventas y Estadísticas'}</button>
+                        ${!esVendedor ? `<button onclick="cambiarTabDueno('cierre-caja')" id="btn-dueno-cierre-caja" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Cierre de Caja</button>` : ''}
                     </div>
                     <div class="flex-1" id="dueno-content-area"></div>
                 </div>
@@ -1114,9 +1124,27 @@
             cambiarTabDueno('estadisticas');
         }
 
+        async function toggleEstadoPropioVendedor() {
+            const nuevoEstado = !(datosSesionRol && datosSesionRol.activo !== false);
+            let query = supabaseClient.from('vendedores_comercio').update({ activo: nuevoEstado });
+            if (datosSesionRol && datosSesionRol.id) {
+                query = query.eq('id', datosSesionRol.id);
+            } else {
+                query = query.ilike('email', datosSesionRol.email);
+            }
+            const { error } = await query;
+            if (error) {
+                alert('Error al cambiar tu disponibilidad: ' + error.message);
+                return;
+            }
+            datosSesionRol.activo = nuevoEstado;
+            alert(nuevoEstado ? '¡Ahora estás ACTIVO para recibir pedidos!' : 'Has quedado INACTIVO (no recibirás nuevos pedidos).');
+            renderizarPanelDueno(datosSesionRol);
+        }
+
         function cambiarTabDueno(tab) {
             const esVendedor = (datosSesionRol.rol || '').toLowerCase() === 'vendedor';
-            ['panel-dueno', 'catalogo', 'estadisticas'].forEach(t => {
+            ['panel-dueno', 'catalogo', 'estadisticas', 'cierre-caja'].forEach(t => {
                 const btn = document.getElementById(`btn-dueno-${t}`);
                 if (btn) {
                     btn.className = t === tab ? 
@@ -1205,6 +1233,117 @@
                     </div>
                 `;
                 cargarEstadisticasDueno();
+            } else if (tab === 'cierre-caja' && !esVendedor) {
+                const hoyISO = new Date().toISOString().split('T')[0];
+                const mesActual = hoyISO.substring(0, 7);
+                area.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                                <div>
+                                    <h3 class="text-xl font-bold text-slate-900">Cierre de Caja y Conciliación</h3>
+                                    <p class="text-slate-500 text-xs">Consulta el cierre del día o filtra días y meses anteriores, valida formas de pago y genera tu respaldo PDF + Excel.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="text-xs font-semibold text-slate-600">Día:</label>
+                                    <input type="date" id="cierre-filtro-dia" value="${hoyISO}" class="border border-slate-300 p-2 rounded-xl text-xs" onchange="onCambiarFiltroDiaCierre()">
+                                    <label class="text-xs font-semibold text-slate-600 ml-2">Mes:</label>
+                                    <input type="month" id="cierre-filtro-mes" value="${mesActual}" class="border border-slate-300 p-2 rounded-xl text-xs" onchange="onCambiarFiltroMesCierre()">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div class="bg-indigo-50/70 border border-indigo-100 p-4 rounded-2xl">
+                                    <p class="text-xs text-indigo-700 font-semibold">Total Cerrado en Sistema</p>
+                                    <h4 id="cierre-total-sistema" class="text-2xl font-extrabold text-indigo-700 mt-1">$0.00</h4>
+                                    <p id="cierre-cantidad-ventas" class="text-xs text-slate-500 mt-1">0 ventas concretadas</p>
+                                </div>
+                                <div class="bg-emerald-50/70 border border-emerald-100 p-4 rounded-2xl">
+                                    <p class="text-xs text-emerald-700 font-semibold">Pago Móvil (Sistema)</p>
+                                    <h4 id="cierre-sys-pm" class="text-xl font-extrabold text-emerald-700 mt-1">$0.00</h4>
+                                    <p id="cierre-cnt-pm" class="text-xs text-slate-500 mt-1">0 órdenes</p>
+                                </div>
+                                <div class="bg-sky-50/70 border border-sky-100 p-4 rounded-2xl">
+                                    <p class="text-xs text-sky-700 font-semibold">Tarjeta de Débito (Sistema)</p>
+                                    <h4 id="cierre-sys-td" class="text-xl font-extrabold text-sky-700 mt-1">$0.00</h4>
+                                    <p id="cierre-cnt-td" class="text-xs text-slate-500 mt-1">0 órdenes</p>
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-100 p-4 rounded-2xl">
+                                    <p class="text-xs text-amber-700 font-semibold">Efectivo (Sistema)</p>
+                                    <h4 id="cierre-sys-ef" class="text-xl font-extrabold text-amber-700 mt-1">$0.00</h4>
+                                    <p id="cierre-cnt-ef" class="text-xs text-slate-500 mt-1">0 órdenes</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Desglose por Vendedor -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                            <h4 class="text-lg font-bold text-slate-900">Ventas por Vendedor</h4>
+                            <div id="cierre-detalle-vendedores" class="space-y-3 text-sm"><p class="text-slate-400">Calculando...</p></div>
+                        </div>
+
+                        <!-- Desglose por Forma de Pago -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                            <h4 class="text-lg font-bold text-slate-900">Detalle por Forma de Pago</h4>
+                            <div id="cierre-detalle-metodos" class="space-y-4 text-sm"><p class="text-slate-400">Calculando...</p></div>
+                        </div>
+
+                        <!-- Conciliación Manual, Tipo de Cierre y Confirmación -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+                            <div>
+                                <h4 class="text-lg font-bold text-slate-900">Conteo Manual y Observaciones del Cierre</h4>
+                                <p class="text-xs text-slate-500">Ingresa lo que tienes físicamente / en cuenta / en vouchers para comparar con el sistema.</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Efectivo en Caja ($)</label>
+                                    <input type="number" step="0.01" id="man-efectivo" placeholder="0.00" oninput="recalcularConciliacionCierre()" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Cuenta Pago Móvil ($)</label>
+                                    <input type="number" step="0.01" id="man-pago-movil" placeholder="0.00" oninput="recalcularConciliacionCierre()" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Vouchers Punto de Venta ($)</label>
+                                    <input type="number" step="0.01" id="man-punto-venta" placeholder="0.00" oninput="recalcularConciliacionCierre()" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm">
+                                </div>
+                            </div>
+
+                            <div id="cierre-resumen-conciliacion" class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-xs space-y-1">
+                                <p><strong>Total Contado Manual:</strong> <span id="man-total-contado">$0.00</span> | <strong>Diferencia vs Sistema:</strong> <span id="man-diferencia" class="font-bold">$0.00</span></p>
+                                <p id="man-detalle-diferencias" class="text-slate-600"></p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Observaciones (Opcional — Disparidades de Caja o Inventario)</label>
+                                <textarea id="cierre-observaciones" rows="3" placeholder="Escribe aquí si hay alguna diferencia en efectivo, pago móvil, punto de venta o inventario..." class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-2 border-t border-slate-100">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Tipo de Cierre</label>
+                                    <select id="cierre-tipo" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm font-semibold">
+                                        <option value="Parcial">Cierre Parcial (Consulta / corte intermedio)</option>
+                                        <option value="Definitivo">Cierre Definitivo (Inactiva vendedores automáticamente)</option>
+                                    </select>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button onclick="confirmarCierreCaja()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-sm transition">
+                                        Confirmar Cierre y Descargar PDF + Excel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Historial de Cierres (Día y Mes) -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                            <h4 class="text-lg font-bold text-slate-900">Historial de Cierres Guardados</h4>
+                            <div id="historial-cierres-container" class="overflow-x-auto text-sm"><p class="text-slate-400">Cargando historial...</p></div>
+                        </div>
+                    </div>
+                `;
+                cargarDatosCierreCaja();
             }
         }
 
@@ -1523,6 +1662,429 @@
                 console.error(err);
                 container.innerHTML = `<p class="text-rose-500 py-4">Error al cargar las estadísticas y órdenes.</p>`;
             }
+        }
+
+        // --- CIERRE DE CAJA ---
+        function onCambiarFiltroDiaCierre() {
+            const dia = document.getElementById('cierre-filtro-dia')?.value;
+            if (dia && document.getElementById('cierre-filtro-mes')) {
+                document.getElementById('cierre-filtro-mes').value = dia.substring(0, 7);
+            }
+            cargarDatosCierreCaja(true);
+        }
+
+        function onCambiarFiltroMesCierre() {
+            cargarDatosCierreCaja(false);
+        }
+
+        async function cargarDatosCierreCaja(filtrarPorDiaEstricto = true) {
+            try {
+                const comercioId = (datosSesionRol.comercio_email || datosSesionRol.dueno_email || 'polar').toLowerCase().trim();
+                const diaFiltro = document.getElementById('cierre-filtro-dia')?.value || '';
+                const mesFiltro = document.getElementById('cierre-filtro-mes')?.value || '';
+
+                const [{ data: pedidosData }, { data: productosData }, { data: cierresData }] = await Promise.all([
+                    supabaseClient.from('pedidos_marketplace').select('*'),
+                    supabaseClient.from('productos_marketplace').select('*'),
+                    supabaseClient.from('cierres_caja_marketplace').select('*').order('fecha_cierre', { ascending: false })
+                ]);
+
+                const pedidosComercio = (pedidosData || []).filter(p => {
+                    const cEmail = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
+                    return cEmail === comercioId || cEmail.includes(comercioId) || comercioId.includes(cEmail);
+                });
+
+                const concretadas = pedidosComercio.filter(p => p.estatus === 'Concretado');
+
+                const filtradasPeriodo = concretadas.filter(o => {
+                    const fechaStr = o.created_at ? new Date(o.created_at).toISOString().split('T')[0] : '';
+                    if (filtrarPorDiaEstricto && diaFiltro) {
+                        return fechaStr === diaFiltro;
+                    }
+                    if (mesFiltro) {
+                        return fechaStr.startsWith(mesFiltro);
+                    }
+                    return true;
+                });
+
+                const inventarioComercio = (productosData || []).filter(p => {
+                    const cEmail = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
+                    return cEmail === comercioId || cEmail.includes(comercioId);
+                });
+
+                let totalSistema = 0;
+                const porVendedor = {};
+                const porMetodo = {
+                    'Pago Móvil': { count: 0, monto: 0, ordenes: [] },
+                    'Tarjeta de Débito': { count: 0, monto: 0, ordenes: [] },
+                    'Efectivo': { count: 0, monto: 0, ordenes: [] },
+                    'Sin Especificar': { count: 0, monto: 0, ordenes: [] }
+                };
+
+                filtradasPeriodo.forEach(o => {
+                    const montoOrden = parseFloat(o.total || 0);
+                    totalSistema += montoOrden;
+
+                    const vend = o.vendedor_email || 'Sin asignar';
+                    if (!porVendedor[vend]) {
+                        porVendedor[vend] = { vendedor: vend, count: 0, monto: 0, ordenes: [] };
+                    }
+                    porVendedor[vend].count += 1;
+                    porVendedor[vend].monto += montoOrden;
+                    porVendedor[vend].ordenes.push(o);
+
+                    const metodoRaw = (o.datos_pago && o.datos_pago.metodo) ? o.datos_pago.metodo : 'Sin Especificar';
+                    const claveMetodo = porMetodo[metodoRaw] ? metodoRaw : 'Sin Especificar';
+                    porMetodo[claveMetodo].count += 1;
+                    porMetodo[claveMetodo].monto += montoOrden;
+                    porMetodo[claveMetodo].ordenes.push(o);
+                });
+
+                cacheCierreActual = {
+                    comercioId,
+                    fechaFiltro: filtrarPorDiaEstricto ? diaFiltro : mesFiltro,
+                    modoFiltro: filtrarPorDiaEstricto ? 'Día' : 'Mes',
+                    totalSistema,
+                    cantidadVentas: filtradasPeriodo.length,
+                    porVendedor,
+                    porMetodo,
+                    ordenes: filtradasPeriodo,
+                    inventario: inventarioComercio
+                };
+
+                if (document.getElementById('cierre-total-sistema')) {
+                    document.getElementById('cierre-total-sistema').innerText = `$${totalSistema.toFixed(2)}`;
+                }
+                if (document.getElementById('cierre-cantidad-ventas')) {
+                    document.getElementById('cierre-cantidad-ventas').innerText = `${filtradasPeriodo.length} ventas concretadas`;
+                }
+
+                document.getElementById('cierre-sys-pm').innerText = `$${porMetodo['Pago Móvil'].monto.toFixed(2)}`;
+                document.getElementById('cierre-cnt-pm').innerText = `${porMetodo['Pago Móvil'].count} órdenes`;
+
+                document.getElementById('cierre-sys-td').innerText = `$${porMetodo['Tarjeta de Débito'].monto.toFixed(2)}`;
+                document.getElementById('cierre-cnt-td').innerText = `${porMetodo['Tarjeta de Débito'].count} órdenes`;
+
+                document.getElementById('cierre-sys-ef').innerText = `$${porMetodo['Efectivo'].monto.toFixed(2)}`;
+                document.getElementById('cierre-cnt-ef').innerText = `${porMetodo['Efectivo'].count} órdenes`;
+
+                const vendContainer = document.getElementById('cierre-detalle-vendedores');
+                const listaVend = Object.values(porVendedor);
+                if (vendContainer) {
+                    if (listaVend.length === 0) {
+                        vendContainer.innerHTML = `<p class="text-slate-500">No hay ventas concretadas en el período seleccionado.</p>`;
+                    } else {
+                        vendContainer.innerHTML = listaVend.map(v => `
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2">
+                                <div class="flex flex-wrap justify-between items-center gap-2">
+                                    <span class="font-bold text-slate-900">${v.vendedor}</span>
+                                    <span class="text-xs font-semibold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">${v.count} ventas — $${v.monto.toFixed(2)}</span>
+                                </div>
+                                <div class="divide-y divide-slate-200/70 text-xs">
+                                    ${v.ordenes.map(ord => `
+                                        <div class="py-1.5 flex flex-wrap justify-between gap-2">
+                                            <span><strong>${ord.numero_orden}</strong> · Cliente: ${ord.cliente_nombre || 'N/A'} · Pago: ${ord.datos_pago?.metodo || 'N/A'}</span>
+                                            <span class="font-bold text-emerald-700">$${parseFloat(ord.total || 0).toFixed(2)}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+                const metContainer = document.getElementById('cierre-detalle-metodos');
+                if (metContainer) {
+                    const metodosVisibles = ['Pago Móvil', 'Tarjeta de Débito', 'Efectivo', 'Sin Especificar'].filter(m => porMetodo[m].count > 0);
+                    if (metodosVisibles.length === 0) {
+                        metContainer.innerHTML = `<p class="text-slate-500">No hay movimientos registrados por forma de pago en este período.</p>`;
+                    } else {
+                        metContainer.innerHTML = metodosVisibles.map(m => {
+                            const info = porMetodo[m];
+                            return `
+                                <div class="border border-slate-200 rounded-xl p-4 bg-white space-y-2">
+                                    <div class="flex flex-wrap justify-between items-center gap-2">
+                                        <span class="font-bold text-slate-900">${m}</span>
+                                        <span class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">${info.count} órdenes — $${info.monto.toFixed(2)}</span>
+                                    </div>
+                                    <div class="divide-y divide-slate-100 text-xs">
+                                        ${info.ordenes.map(ord => {
+                                            const dp = ord.datos_pago || {};
+                                            let extra = '';
+                                            if (m === 'Pago Móvil') extra = `Ref: ${dp.referencia || 'N/A'} · Tel: ${dp.telefono || 'N/A'} · Banco: ${dp.banco || 'N/A'}`;
+                                            else if (m === 'Tarjeta de Débito') extra = `Últimos 4: ${dp.ultimos_4_digitos || 'N/A'}`;
+                                            else if (m === 'Efectivo') extra = `Recibido: $${dp.monto_efectivo ?? ord.total} · Vuelto: $${dp.vuelto ?? 0}`;
+                                            return `
+                                                <div class="py-1.5 flex flex-wrap justify-between gap-2">
+                                                    <span><strong>${ord.numero_orden}</strong> · ${ord.cliente_nombre || 'N/A'} · ${extra}</span>
+                                                    <span class="font-bold text-slate-900">$${parseFloat(ord.total || 0).toFixed(2)}</span>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                recalcularConciliacionCierre();
+
+                const histContainer = document.getElementById('historial-cierres-container');
+                if (histContainer) {
+                    const cierresComercio = (cierresData || []).filter(c => {
+                        const cEmail = (c.comercio_email || '').toLowerCase().trim();
+                        return cEmail === comercioId || cEmail.includes(comercioId);
+                    }).filter(c => {
+                        const fRef = c.fecha_referencia || (c.fecha_cierre ? c.fecha_cierre.split('T')[0] : '');
+                        if (filtrarPorDiaEstricto && diaFiltro) return fRef === diaFiltro;
+                        if (mesFiltro) return fRef.startsWith(mesFiltro);
+                        return true;
+                    });
+
+                    if (cierresComercio.length === 0) {
+                        histContainer.innerHTML = `<p class="text-slate-500 py-2">No hay cierres guardados para este filtro.</p>`;
+                    } else {
+                        histContainer.innerHTML = `
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-200 bg-slate-50">
+                                        <th class="p-2.5">Fecha</th>
+                                        <th class="p-2.5">Tipo</th>
+                                        <th class="p-2.5">Sistema</th>
+                                        <th class="p-2.5">Contado</th>
+                                        <th class="p-2.5">Diferencia</th>
+                                        <th class="p-2.5">Observación</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${cierresComercio.map(c => `
+                                        <tr class="border-b border-slate-100">
+                                            <td class="p-2.5">${c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleString() : (c.fecha_referencia || 'N/A')}</td>
+                                            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${c.tipo_cierre === 'Definitivo' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${c.tipo_cierre}</span></td>
+                                            <td class="p-2.5 font-semibold">$${parseFloat(c.total_sistema || 0).toFixed(2)}</td>
+                                            <td class="p-2.5">$${parseFloat(c.total_contado || 0).toFixed(2)}</td>
+                                            <td class="p-2.5 font-bold ${parseFloat(c.diferencia_total || 0) === 0 ? 'text-emerald-700' : 'text-rose-700'}">$${parseFloat(c.diferencia_total || 0).toFixed(2)}</td>
+                                            <td class="p-2.5 text-slate-600">${c.observaciones || 'Sin observaciones'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function recalcularConciliacionCierre() {
+            if (!cacheCierreActual) return;
+            const ef = parseFloat(document.getElementById('man-efectivo')?.value || 0) || 0;
+            const pm = parseFloat(document.getElementById('man-pago-movil')?.value || 0) || 0;
+            const pv = parseFloat(document.getElementById('man-punto-venta')?.value || 0) || 0;
+
+            const totalContado = ef + pm + pv;
+            const diffTotal = totalContado - cacheCierreActual.totalSistema;
+
+            const sysEf = cacheCierreActual.porMetodo['Efectivo']?.monto || 0;
+            const sysPm = cacheCierreActual.porMetodo['Pago Móvil']?.monto || 0;
+            const sysTd = cacheCierreActual.porMetodo['Tarjeta de Débito']?.monto || 0;
+
+            if (document.getElementById('man-total-contado')) {
+                document.getElementById('man-total-contado').innerText = `$${totalContado.toFixed(2)}`;
+            }
+            const diffEl = document.getElementById('man-diferencia');
+            if (diffEl) {
+                diffEl.innerText = `${diffTotal >= 0 ? '+' : ''}$${diffTotal.toFixed(2)}`;
+                diffEl.className = Math.abs(diffTotal) < 0.005 ? 'font-bold text-emerald-700' : 'font-bold text-rose-700';
+            }
+            if (document.getElementById('man-detalle-diferencias')) {
+                document.getElementById('man-detalle-diferencias').innerText =
+                    `Diferencia Efectivo: $${(ef - sysEf).toFixed(2)} · Diferencia Pago Móvil: $${(pm - sysPm).toFixed(2)} · Diferencia Punto de Venta: $${(pv - sysTd).toFixed(2)}`;
+            }
+        }
+
+        async function confirmarCierreCaja() {
+            if (!cacheCierreActual) {
+                alert('Espera a que carguen los datos del cierre de caja.');
+                return;
+            }
+
+            const tipoCierre = document.getElementById('cierre-tipo')?.value || 'Parcial';
+            const observaciones = (document.getElementById('cierre-observaciones')?.value || '').trim();
+            const ef = parseFloat(document.getElementById('man-efectivo')?.value || 0) || 0;
+            const pm = parseFloat(document.getElementById('man-pago-movil')?.value || 0) || 0;
+            const pv = parseFloat(document.getElementById('man-punto-venta')?.value || 0) || 0;
+            const totalContado = ef + pm + pv;
+            const diffTotal = totalContado - cacheCierreActual.totalSistema;
+            const fechaRef = document.getElementById('cierre-filtro-dia')?.value || new Date().toISOString().split('T')[0];
+
+            if (!confirm(`¿Confirmar el ${tipoCierre === 'Definitivo' ? 'CIERRE DE CAJA DEFINITIVO (inactivará vendedores)' : 'CIERRE DE CAJA PARCIAL'} y descargar el PDF y Excel?`)) {
+                return;
+            }
+
+            const datosCierre = {
+                comercio_email: cacheCierreActual.comercioId,
+                tipo_cierre: tipoCierre,
+                fecha_cierre: new Date().toISOString(),
+                fecha_referencia: fechaRef,
+                total_sistema: cacheCierreActual.totalSistema,
+                conteo_efectivo: ef,
+                conteo_pago_movil: pm,
+                conteo_punto_venta: pv,
+                total_contado: totalContado,
+                diferencia_total: diffTotal,
+                observaciones: observaciones || null,
+                resumen_json: {
+                    cantidad_ventas: cacheCierreActual.cantidadVentas,
+                    por_vendedor: cacheCierreActual.porVendedor,
+                    por_metodo: cacheCierreActual.porMetodo
+                },
+                inventario_json: cacheCierreActual.inventario,
+                creado_por: (usuarioActual && usuarioActual.email) ? usuarioActual.email : cacheCierreActual.comercioId
+            };
+
+            const { error: errInsert } = await supabaseClient.from('cierres_caja_marketplace').insert([datosCierre]);
+            if (errInsert) {
+                console.warn('No se pudo guardar en cierres_caja_marketplace:', errInsert.message);
+            }
+
+            if (tipoCierre === 'Definitivo') {
+                const { data: vendedoresAll } = await supabaseClient.from('vendedores_comercio').select('*');
+                const cid = cacheCierreActual.comercioId.toLowerCase().trim();
+                const vendedoresComercio = (vendedoresAll || []).filter(v => {
+                    const c = (v.comercio_email || v.dueno_email || v.duenio_email || '').toLowerCase().trim();
+                    return (c === cid || c.includes(cid)) && (v.rol || '').toLowerCase() === 'vendedor';
+                });
+                for (const vend of vendedoresComercio) {
+                    await supabaseClient.from('vendedores_comercio').update({ activo: false }).eq('id', vend.id);
+                }
+            }
+
+            descargarPDFCierreCaja(datosCierre, cacheCierreActual);
+            descargarExcelInventarioCierre(cacheCierreActual.inventario, datosCierre);
+
+            alert(tipoCierre === 'Definitivo'
+                ? 'Cierre Definitivo confirmado. Los vendedores quedaron inactivos y se descargaron el PDF y el Excel.'
+                : 'Cierre Parcial confirmado. Se descargaron el PDF y el Excel.');
+
+            cargarDatosCierreCaja(true);
+        }
+
+        function descargarPDFCierreCaja(datosCierre, detalle) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(15);
+            doc.text(`REPORTE DE CIERRE DE CAJA (${datosCierre.tipo_cierre.toUpperCase()})`, 14, 18);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text(`Comercio: ${datosCierre.comercio_email} | Fecha Ref: ${datosCierre.fecha_referencia}`, 14, 25);
+            doc.text(`Generado: ${new Date(datosCierre.fecha_cierre).toLocaleString()} | Ventas: ${detalle.cantidadVentas}`, 14, 31);
+            doc.text(`Total Sistema: $${Number(datosCierre.total_sistema).toFixed(2)} | Contado Manual: $${Number(datosCierre.total_contado).toFixed(2)} | Diferencia: $${Number(datosCierre.diferencia_total).toFixed(2)}`, 14, 37);
+            doc.text(`Manual -> Efectivo: $${Number(datosCierre.conteo_efectivo).toFixed(2)} | Pago Móvil: $${Number(datosCierre.conteo_pago_movil).toFixed(2)} | Punto de Venta: $${Number(datosCierre.conteo_punto_venta).toFixed(2)}`, 14, 43);
+
+            let y = 51;
+            doc.setFont("helvetica", "bold");
+            doc.text("Detalle por Forma de Pago:", 14, y);
+            y += 6;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+
+            ['Pago Móvil', 'Tarjeta de Débito', 'Efectivo', 'Sin Especificar'].forEach(m => {
+                const info = detalle.porMetodo[m];
+                if (info && info.count > 0) {
+                    if (y > 270) { doc.addPage(); y = 18; }
+                    doc.text(`- ${m}: ${info.count} ventas ($${info.monto.toFixed(2)})`, 14, y);
+                    y += 5;
+                    info.ordenes.forEach(o => {
+                        if (y > 275) { doc.addPage(); y = 18; }
+                        doc.text(`   * ${o.numero_orden} | ${o.cliente_nombre || 'N/A'} | $${parseFloat(o.total || 0).toFixed(2)}`, 16, y);
+                        y += 4.5;
+                    });
+                }
+            });
+
+            y += 4;
+            if (y > 270) { doc.addPage(); y = 18; }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text("Detalle por Vendedor:", 14, y);
+            y += 6;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+
+            Object.values(detalle.porVendedor).forEach(v => {
+                if (y > 270) { doc.addPage(); y = 18; }
+                doc.text(`- ${v.vendedor}: ${v.count} ventas ($${v.monto.toFixed(2)})`, 14, y);
+                y += 5;
+                v.ordenes.forEach(o => {
+                    if (y > 275) { doc.addPage(); y = 18; }
+                    doc.text(`   * ${o.numero_orden} | ${o.cliente_nombre || 'N/A'} | ${o.datos_pago?.metodo || 'N/A'} | $${parseFloat(o.total || 0).toFixed(2)}`, 16, y);
+                    y += 4.5;
+                });
+            });
+
+            y += 6;
+            if (y > 265) { doc.addPage(); y = 18; }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text("Observaciones:", 14, y);
+            y += 5;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            const obsTexto = datosCierre.observaciones ? datosCierre.observaciones : "Sin observaciones registradas.";
+            const obsLineas = doc.splitTextToSize(obsTexto, 180);
+            doc.text(obsLineas, 14, y);
+
+            doc.save(`Cierre_Caja_${datosCierre.comercio_email}_${datosCierre.fecha_referencia}.pdf`);
+        }
+
+        function descargarExcelInventarioCierre(inventario, datosCierre) {
+            if (!window.XLSX) {
+                alert('No se cargó la librería de Excel.');
+                return;
+            }
+
+            const filas = (inventario || []).map((p, idx) => ({
+                N: idx + 1,
+                Comercio: p.comercio_email || p.dueno_email || datosCierre.comercio_email,
+                Producto: p.nombre || p.nombre_producto || 'Sin nombre',
+                Precio: parseFloat(p.precio || 0),
+                Stock_Actual: parseInt(p.stock || 0, 10),
+                Valor_Inventario: Number((parseFloat(p.precio || 0) * parseInt(p.stock || 0, 10)).toFixed(2)),
+                Fecha_Cierre: datosCierre.fecha_referencia,
+                Tipo_Cierre: datosCierre.tipo_cierre,
+                Observacion_Cierre: datosCierre.observaciones || ''
+            }));
+
+            if (filas.length === 0) {
+                filas.push({
+                    N: 1,
+                    Comercio: datosCierre.comercio_email,
+                    Producto: 'Sin productos registrados',
+                    Precio: 0,
+                    Stock_Actual: 0,
+                    Valor_Inventario: 0,
+                    Fecha_Cierre: datosCierre.fecha_referencia,
+                    Tipo_Cierre: datosCierre.tipo_cierre,
+                    Observacion_Cierre: datosCierre.observaciones || ''
+                });
+            }
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(filas);
+
+            if (datosCierre.observaciones) {
+                const filaObs = filas.length + 3;
+                XLSX.utils.sheet_add_aoa(ws, [['OBSERVACIÓN DEL CIERRE:', datosCierre.observaciones]], { origin: `A${filaObs}` });
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, 'Inventario_Cierre');
+            XLSX.writeFile(wb, `Inventario_Cierre_${datosCierre.comercio_email}_${datosCierre.fecha_referencia}.xlsx`);
         }
 
         function verDetalleOrdenModal(orden) {
