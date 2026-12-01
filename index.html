@@ -46,7 +46,7 @@
         <!-- Se inyecta dinámicamente según la vista -->
     </main>
 
-    <!-- Widget JARVIS (Prueba 1: Voz + Texto + Lectura en Voz Alta + Balance + Comandos) -->
+    <!-- Widget JARVIS (Prueba 3: Voz Amigable Estilo Julio + Resumen + Detalles Bajo Demanda) -->
     <div id="jarvis-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end">
         <div id="jarvis-panel" class="hidden mb-3 w-80 sm:w-96 bg-slate-900/95 backdrop-blur-md border border-blue-500/40 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
             <div class="bg-slate-950/95 px-4 py-3 border-b border-slate-800 flex items-center justify-between">
@@ -54,7 +54,7 @@
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <div>
                         <h3 class="text-sm font-bold text-blue-300 tracking-wide">JARVIS · Asistente Operativo</h3>
-                        <p id="jarvis-estado-voz" class="text-[11px] text-slate-400">Listo (Voz + Texto + Audio)</p>
+                        <p id="jarvis-estado-voz" class="text-[11px] text-slate-400">Voz cálida estilo Julio · Lista</p>
                     </div>
                 </div>
                 <div class="flex items-center space-x-1.5">
@@ -67,15 +67,15 @@
 
             <div class="px-3 pt-2.5 pb-1.5 border-b border-slate-800/80 flex flex-wrap gap-1.5 bg-slate-950/50">
                 <button type="button" onclick="jarvisEjecutarComando('balance')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">📊 Balance</button>
+                <button type="button" onclick="jarvisEjecutarComando('detalles')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">📋 Detalles</button>
                 <button type="button" onclick="jarvisEjecutarComando('ventas')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">📈 Ventas</button>
                 <button type="button" onclick="jarvisEjecutarComando('cierre de caja')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">🧾 Cierre</button>
-                <button type="button" onclick="jarvisEjecutarComando('catalogo')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">📦 Catálogo</button>
                 <button type="button" onclick="jarvisEjecutarComando('volver al catalogo')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 transition">🛒 Tienda</button>
             </div>
 
             <div id="jarvis-mensajes" class="p-3.5 h-64 overflow-y-auto space-y-2.5 text-xs bg-slate-900/80">
                 <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300">
-                    Hola, soy <strong class="text-blue-300">JARVIS</strong>. Inicia sesión o usa un comando como <em>"balance"</em>, <em>"ir a cierre de caja"</em>, <em>"ventas"</em> o <em>"volver al catálogo"</em>.
+                    ¡Hola! Qué gusto saludarte. Soy <strong class="text-blue-300">JARVIS</strong>. Por defecto te daré un balance resumido por encima, y cuando me pidas <em>"detalles"</em> (de órdenes o usuarios) te muestro todo el desglose.
                 </div>
             </div>
 
@@ -83,7 +83,7 @@
                 <button type="button" id="jarvis-btn-mic" onclick="jarvisAlternarEscucha()" title="Hablar con JARVIS" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-blue-600 text-white flex items-center justify-center transition flex-shrink-0">
                     🎤
                 </button>
-                <input type="text" id="jarvis-input" placeholder="Escribe o dicta un comando..." class="flex-1 bg-slate-900 text-white border border-slate-700 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <input type="text" id="jarvis-input" placeholder="Ej. 'balance', 'detalles de ordenes y usuarios'..." class="flex-1 bg-slate-900 text-white border border-slate-700 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-xl text-xs font-semibold transition flex-shrink-0">
                     Enviar
                 </button>
@@ -225,11 +225,13 @@
         let ordenEnCierrePago = null;
         let cacheCierreActual = null;
 
-        // --- ESTADO JARVIS (PRUEBA 1) ---
+        // --- ESTADO JARVIS (PRUEBA 3) ---
         const jarvisEstado = {
             audioActivo: true,
             escuchando: false,
             ultimoBalanceTexto: '',
+            ultimoDetalleTexto: '',
+            vozSeleccionada: null,
             recognition: null
         };
 
@@ -237,6 +239,10 @@
             verTiendaPublica();
             verificarSesionActiva();
             jarvisInicializarVoz();
+            if ('speechSynthesis' in window) {
+                jarvisSeleccionarVozAmigable();
+                window.speechSynthesis.onvoiceschanged = () => jarvisSeleccionarVozAmigable();
+            }
         });
 
         async function verificarSesionActiva() {
@@ -2429,9 +2435,34 @@
             doc.text(splitText, 14, y);
 
             doc.save(`Comprobante_${orden.numero_orden}.pdf`);
+        }// --- MÓDULO JARVIS (PRUEBA 3) ---
+        function jarvisSeleccionarVozAmigable() {
+            if (!('speechSynthesis' in window)) return null;
+            const voces = window.speechSynthesis.getVoices() || [];
+            if (!voces.length) return null;
+
+            const vocesEs = voces.filter(v => (v.lang || '').toLowerCase().startsWith('es'));
+            const pool = vocesEs.length ? vocesEs : voces;
+
+            const prioridades = [
+                'julio', 'jorge', 'enrique', 'alonso', 'diego', 'carlos', 'mateo',
+                'google español', 'paulina', 'monica', 'mónica', 'lucia', 'lucía', 'natural', 'online'
+            ];
+
+            for (const clave of prioridades) {
+                const encontrada = pool.find(v => (v.name || '').toLowerCase().includes(clave));
+                if (encontrada) {
+                    jarvisEstado.vozSeleccionada = encontrada;
+                    const estadoEl = document.getElementById('jarvis-estado-voz');
+                    if (estadoEl) estadoEl.innerText = `Voz: ${encontrada.name}`;
+                    return encontrada;
+                }
+            }
+
+            jarvisEstado.vozSeleccionada = pool[0] || null;
+            return jarvisEstado.vozSeleccionada;
         }
 
-        // --- MÓDULO JARVIS (PRUEBA 1) ---
         function jarvisTogglePanel(forzarEstado) {
             const panel = document.getElementById('jarvis-panel');
             if (!panel) return;
@@ -2456,13 +2487,31 @@
             }
         }
 
+        function jarvisPrepararTextoVoz(texto) {
+            return String(texto || '')
+                .replace(/[*_#`•⚠️📊📋📈🧾🛒🤖🔊🔇🎤]/g, '')
+                .replace(/\n+/g, '. ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
         function jarvisHablar(texto) {
             if (!jarvisEstado.audioActivo || !('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
-            const limpio = String(texto || '').replace(/[*_#`]/g, '');
+            const voz = jarvisEstado.vozSeleccionada || jarvisSeleccionarVozAmigable();
+            const limpio = jarvisPrepararTextoVoz(texto);
+            if (!limpio) return;
+
             const utter = new SpeechSynthesisUtterance(limpio);
-            utter.lang = 'es-ES';
-            utter.rate = 1.02;
+            if (voz) {
+                utter.voice = voz;
+                utter.lang = voz.lang || 'es-ES';
+            } else {
+                utter.lang = 'es-ES';
+            }
+            utter.pitch = 0.94;
+            utter.rate = 0.98;
+            utter.volume = 1;
             window.speechSynthesis.speak(utter);
         }
 
@@ -2487,7 +2536,7 @@
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             const estadoEl = document.getElementById('jarvis-estado-voz');
             if (!SpeechRec) {
-                if (estadoEl) estadoEl.innerText = 'Texto + Audio (Voz no soportada aquí)';
+                if (estadoEl) estadoEl.innerText = 'Texto + Voz cálida activa';
                 return;
             }
             const rec = new SpeechRec();
@@ -2497,7 +2546,7 @@
 
             rec.onstart = () => {
                 jarvisEstado.escuchando = true;
-                if (estadoEl) estadoEl.innerText = 'Escuchando comando...';
+                if (estadoEl) estadoEl.innerText = 'Te escucho...';
                 const mic = document.getElementById('jarvis-btn-mic');
                 if (mic) mic.classList.add('bg-rose-600');
             };
@@ -2516,7 +2565,9 @@
 
             rec.onend = () => {
                 jarvisEstado.escuchando = false;
-                if (estadoEl) estadoEl.innerText = 'Listo (Voz + Texto + Audio)';
+                if (!jarvisEstado.vozSeleccionada && estadoEl) {
+                    estadoEl.innerText = 'Voz cálida estilo Julio · Lista';
+                }
                 const mic = document.getElementById('jarvis-btn-mic');
                 if (mic) mic.classList.remove('bg-rose-600');
             };
@@ -2526,7 +2577,7 @@
 
         function jarvisAlternarEscucha() {
             if (!jarvisEstado.recognition) {
-                jarvisAgregarMensaje('El reconocimiento de voz no está disponible en este navegador. Puedes escribir tu comando.', 'jarvis', true);
+                jarvisAgregarMensaje('El reconocimiento de voz no está disponible aquí, pero puedes escribirme o escucharme.', 'jarvis', true);
                 return;
             }
             if (jarvisEstado.escuchando) {
@@ -2548,84 +2599,183 @@
             jarvisEjecutarComando(texto);
         }
 
+        async function jarvisObtenerContextoOperativo() {
+            const rolLower = (datosSesionRol?.rol || '').toLowerCase();
+            const comercioId = (datosSesionRol?.comercio_email || datosSesionRol?.dueno_email || 'polar').toLowerCase().trim();
+            const emailUsuario = (datosSesionRol?.email || usuarioActual?.email || '').toLowerCase().trim();
+            const nombreSaludo = datosSesionRol?.nombre || emailUsuario.split('@')[0] || 'Socio';
+            const esAdmin = rolLower.includes('admin') || emailUsuario === 'elio.ravelo19@gmail.com';
+            const esVendedor = rolLower === 'vendedor';
+
+            const [{ data: pedidosAll }, { data: productosAll }, { data: vendedoresAll }] = await Promise.all([
+                supabaseClient.from('pedidos_marketplace').select('*'),
+                supabaseClient.from('productos_marketplace').select('*'),
+                supabaseClient.from('vendedores_comercio').select('*')
+            ]);
+
+            let pedidos = pedidosAll || [];
+            let productos = productosAll || [];
+
+            if (!esAdmin && comercioId !== 'global') {
+                pedidos = pedidos.filter(p => {
+                    const c = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
+                    return c === comercioId || c.includes(comercioId) || comercioId.includes(c);
+                });
+                productos = productos.filter(p => {
+                    const c = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
+                    return c === comercioId || c.includes(comercioId);
+                });
+            }
+
+            if (esVendedor) {
+                pedidos = pedidos.filter(p => (p.vendedor_email || '').toLowerCase().trim() === emailUsuario);
+            }
+
+            const usuariosSistema = [
+                { nombre: 'Elio Ravelo (Admin)', email: 'elio.ravelo19@gmail.com', rol: 'Administrador', comercio: 'Global', activo: true },
+                { nombre: 'Dueño Antonio', email: 'antonio.01@gmail.com', rol: 'Dueño de Negocio', comercio: 'polar', activo: true },
+                ...(vendedoresAll || []).map(v => ({
+                    nombre: v.nombre || 'Sin nombre',
+                    email: v.email || 'Sin correo',
+                    rol: v.rol || 'Vendedor',
+                    comercio: v.comercio_email || v.dueno_email || v.duenio_email || 'polar',
+                    activo: v.activo !== false
+                }))
+            ];
+
+            return {
+                rolLower,
+                comercioId,
+                emailUsuario,
+                nombreSaludo,
+                esAdmin,
+                esVendedor,
+                pedidos,
+                productos,
+                usuariosSistema
+            };
+        }
+
         async function jarvisSaludarYBalancear(abrirPanel = false) {
             if (!datosSesionRol) {
-                const msg = 'No hay sesión activa aún. Inicia sesión para ver tu balance operativo.';
+                const msg = 'Hola, todavía no has iniciado sesión. Entra con tu cuenta para darte tu balance.';
                 jarvisAgregarMensaje(msg, 'jarvis', true);
                 return msg;
             }
 
-            const rolLower = (datosSesionRol.rol || '').toLowerCase();
-            const comercioId = (datosSesionRol.comercio_email || datosSesionRol.dueno_email || 'polar').toLowerCase().trim();
-            const emailUsuario = (datosSesionRol.email || usuarioActual?.email || '').toLowerCase().trim();
-            const nombreSaludo = datosSesionRol.nombre || emailUsuario.split('@')[0] || 'Socio';
-
             try {
-                const [{ data: pedidosAll }, { data: productosAll }] = await Promise.all([
-                    supabaseClient.from('pedidos_marketplace').select('*'),
-                    supabaseClient.from('productos_marketplace').select('*')
-                ]);
-
-                let pedidos = pedidosAll || [];
-                let productos = productosAll || [];
-
-                if (!rolLower.includes('admin') && comercioId !== 'global') {
-                    pedidos = pedidos.filter(p => {
-                        const c = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
-                        return c === comercioId || c.includes(comercioId) || comercioId.includes(c);
-                    });
-                    productos = productos.filter(p => {
-                        const c = (p.comercio_email || p.dueno_email || p.duenio_email || '').toLowerCase().trim();
-                        return c === comercioId || c.includes(comercioId);
-                    });
-                }
-
-                if (rolLower === 'vendedor') {
-                    pedidos = pedidos.filter(p => (p.vendedor_email || '').toLowerCase().trim() === emailUsuario);
-                }
-
-                const concretadas = pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado');
-                const pendientes = pedidos.filter(p => !p.estatus || (p.estatus || '').toLowerCase().trim() === 'pendiente');
+                const ctx = await jarvisObtenerContextoOperativo();
+                const concretadas = ctx.pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado');
+                const pendientes = ctx.pedidos.filter(p => !p.estatus || (p.estatus || '').toLowerCase().trim() === 'pendiente');
                 const montoConcretado = concretadas.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
                 const montoPendiente = pendientes.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+                const bajoStock = ctx.productos.filter(p => Number(p.stock || 0) <= 3);
+                const sinAsignar = ctx.pedidos.filter(p => (!p.vendedor_email || p.vendedor_email === 'Sin asignar') && (!p.estatus || p.estatus.toLowerCase() === 'pendiente'));
 
-                const hoyISO = new Date().toISOString().split('T')[0];
-                const ventasHoy = concretadas.filter(o => {
-                    const fCierre = o.datos_pago?.fecha_cierre ? new Date(o.datos_pago.fecha_cierre).toISOString().split('T')[0] : '';
-                    const fCrea = o.created_at ? new Date(o.created_at).toISOString().split('T')[0] : '';
-                    return (fCierre || fCrea) === hoyISO;
-                });
-                const montoHoy = ventasHoy.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
-
-                const bajoStock = productos.filter(p => Number(p.stock || 0) <= 3);
-                const sinAsignar = pedidos.filter(p => (!p.vendedor_email || p.vendedor_email === 'Sin asignar') && (!p.estatus || p.estatus.toLowerCase() === 'pendiente'));
-
-                let alertaTexto = '';
-                if (rolLower === 'vendedor') {
-                    alertaTexto = pendientes.length > 0
-                        ? `Tienes ${pendientes.length} orden(es) pendiente(s) por concretar o cerrar.`
-                        : 'No tienes órdenes pendientes por cerrar. ¡Buen ritmo!';
+                let notaRapida = '';
+                if (ctx.esVendedor) {
+                    notaRapida = pendientes.length > 0
+                        ? `Tienes ${pendientes.length} orden(es) pendiente(s) por atender.`
+                        : 'Todo al día sin pendientes.';
                 } else {
-                    const avisos = [];
-                    if (sinAsignar.length > 0) avisos.push(`${sinAsignar.length} orden(es) sin vendedor`);
-                    if (bajoStock.length > 0) avisos.push(`${bajoStock.length} producto(s) con bajo stock (<=3)`);
-                    alertaTexto = avisos.length > 0 ? `Alertas: ${avisos.join(' y ')}.` : 'Sin alertas críticas de stock ni asignación.';
+                    const alertas = [];
+                    if (sinAsignar.length > 0) alertas.push(`${sinAsignar.length} sin vendedor`);
+                    if (bajoStock.length > 0) alertas.push(`${bajoStock.length} con bajo stock`);
+                    notaRapida = alertas.length ? `Pendiente: ${alertas.join(' y ')}.` : 'Sin alertas críticas.';
                 }
 
-                const mensajeBalance =
-                    `¡Hola, ${nombreSaludo}! Balance (${datosSesionRol.rol}):\n` +
-                    `• Hoy concretado: ${ventasHoy.length} venta(s) por $${montoHoy.toFixed(2)}.\n` +
-                    `• Acumulado concretado: ${concretadas.length} venta(s) ($${montoConcretado.toFixed(2)}).\n` +
-                    `• Pendientes: ${pendientes.length} orden(es) ($${montoPendiente.toFixed(2)}).\n` +
-                    `• ${alertaTexto}`;
+                const resumen =
+                    `¡Hola, ${ctx.nombreSaludo}! Un vistazo rápido a tu balance (${datosSesionRol.rol}):\n` +
+                    `• Concretadas: ${concretadas.length} ($${montoConcretado.toFixed(2)})\n` +
+                    `• Pendientes: ${pendientes.length} ($${montoPendiente.toFixed(2)})\n` +
+                    `• ${notaRapida}\n` +
+                    `Si quieres ver el desglose, pídemelo con "detalles".`;
 
-                jarvisEstado.ultimoBalanceTexto = mensajeBalance;
+                jarvisEstado.ultimoBalanceTexto = resumen;
                 if (abrirPanel) jarvisTogglePanel(true);
-                jarvisAgregarMensaje(mensajeBalance, 'jarvis', true);
-                return mensajeBalance;
+                jarvisAgregarMensaje(resumen, 'jarvis', true);
+                return resumen;
             } catch (err) {
                 console.error(err);
-                const fallback = `Hola ${nombreSaludo}, no pude consultar el balance en este momento.`;
+                const fallback = 'Hola, tuve un inconveniente al consultar el resumen.';
+                jarvisAgregarMensaje(fallback, 'jarvis', true);
+                return fallback;
+            }
+        }
+
+        async function jarvisDarDetalles(modo = 'auto', abrirPanel = true) {
+            if (!datosSesionRol) {
+                const msg = 'Inicia sesión primero para que pueda mostrarte los detalles.';
+                jarvisAgregarMensaje(msg, 'jarvis', true);
+                return msg;
+            }
+
+            try {
+                const ctx = await jarvisObtenerContextoOperativo();
+                const pedirUsuarios = modo === 'usuarios' || modo === 'todo';
+                const pedirOrdenes = modo === 'ordenes' || modo === 'todo' || modo === 'auto';
+
+                const partes = [];
+
+                if (pedirOrdenes) {
+                    const concretadas = ctx.pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'concretado');
+                    const pendientes = ctx.pedidos.filter(p => !p.estatus || (p.estatus || '').toLowerCase().trim() === 'pendiente');
+                    const noConcretadas = ctx.pedidos.filter(p => (p.estatus || '').toLowerCase().trim() === 'no concretado');
+                    const ingresosTotales = concretadas.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+
+                    const ultimasOrdenes = ctx.pedidos.slice(-5).reverse().map(o =>
+                        `  - ${o.numero_orden || 'ORD'} | ${o.cliente_nombre || 'Cliente'} | $${parseFloat(o.total || 0).toFixed(2)} | ${o.estatus || 'Pendiente'} | Vend: ${o.vendedor_email || 'Sin asignar'}`
+                    );
+
+                    let bloqueOrdenes =
+                        `📋 DETALLE DE ÓRDENES (${ctx.pedidos.length} total):\n` +
+                        `• Concretadas: ${concretadas.length} ($${ingresosTotales.toFixed(2)})\n` +
+                        `• Pendientes: ${pendientes.length} | No concretadas: ${noConcretadas.length}`;
+
+                    if (ultimasOrdenes.length) {
+                        bloqueOrdenes += `\n• Últimas órdenes:\n${ultimasOrdenes.join('\n')}`;
+                    }
+                    partes.push(bloqueOrdenes);
+                }
+
+                if (ctx.esAdmin && pedirUsuarios) {
+                    const admins = ctx.usuariosSistema.filter(u => u.rol === 'Administrador');
+                    const duenos = ctx.usuariosSistema.filter(u => u.rol === 'Dueño de Negocio');
+                    const vendedores = ctx.usuariosSistema.filter(u => u.rol === 'Vendedor');
+                    const activos = ctx.usuariosSistema.filter(u => u.activo).length;
+
+                    const listadoUsuarios = ctx.usuariosSistema.slice(0, 8).map(u =>
+                        `  - ${u.nombre} (${u.email}) · ${u.rol} · ${u.comercio} · ${u.activo ? 'Activo' : 'Inactivo'}`
+                    );
+
+                    partes.push(
+                        `👥 DETALLE DE USUARIOS (${ctx.usuariosSistema.length} total · ${activos} activos):\n` +
+                        `• Admins: ${admins.length} | Dueños: ${duenos.length} | Vendedores: ${vendedores.length}\n` +
+                        `• Usuarios:\n${listadoUsuarios.join('\n')}`
+                    );
+                }
+
+                if (!ctx.esAdmin && pedirOrdenes) {
+                    const bajoStock = ctx.productos.filter(p => Number(p.stock || 0) <= 3);
+                    if (bajoStock.length) {
+                        partes.push(
+                            `📦 STOCK BAJO (<=3):\n` +
+                            bajoStock.slice(0, 5).map(p => `  - ${p.nombre || p.nombre_producto}: ${p.stock} und.`).join('\n')
+                        );
+                    }
+                }
+
+                const textoDetalle = partes.length
+                    ? partes.join('\n\n')
+                    : 'No hay registros detallados disponibles en este momento.';
+
+                jarvisEstado.ultimoDetalleTexto = textoDetalle;
+                if (abrirPanel) jarvisTogglePanel(true);
+                jarvisAgregarMensaje(textoDetalle, 'jarvis', true);
+                return textoDetalle;
+            } catch (err) {
+                console.error(err);
+                const fallback = 'No pude obtener los detalles en este momento.';
                 jarvisAgregarMensaje(fallback, 'jarvis', true);
                 return fallback;
             }
@@ -2635,7 +2785,27 @@
             const cmd = String(rawCmd || '').toLowerCase().trim();
             if (!cmd) return;
 
-            if (cmd.includes('balance') || cmd.includes('cuanto llevo') || cmd.includes('cuánto llevo') || cmd.includes('vendido') || cmd.includes('repetir')) {
+            const pideDetalle = cmd.includes('detalle') || cmd.includes('detalles') || cmd.includes('desglose');
+            if (pideDetalle) {
+                const pideUsuarios = cmd.includes('usuario') || cmd.includes('usuarios');
+                const pideOrdenes = cmd.includes('orden') || cmd.includes('ordenes') || cmd.includes('órdenes') || cmd.includes('venta') || cmd.includes('ventas');
+                const esAdmin = (datosSesionRol?.rol || '').toLowerCase().includes('admin') || usuarioActual?.email === 'elio.ravelo19@gmail.com';
+
+                if (esAdmin) {
+                    if (pideUsuarios && !pideOrdenes) {
+                        await jarvisDarDetalles('usuarios', true);
+                    } else if (pideOrdenes && !pideUsuarios) {
+                        await jarvisDarDetalles('ordenes', true);
+                    } else {
+                        await jarvisDarDetalles('todo', true);
+                    }
+                } else {
+                    await jarvisDarDetalles('ordenes', true);
+                }
+                return;
+            }
+
+            if (cmd.includes('balance') || cmd.includes('cuanto llevo') || cmd.includes('cuánto llevo') || cmd.includes('vendido') || cmd.includes('repetir') || cmd.includes('resumen')) {
                 if (cmd.includes('repetir') && jarvisEstado.ultimoBalanceTexto) {
                     jarvisAgregarMensaje(jarvisEstado.ultimoBalanceTexto, 'jarvis', true);
                 } else {
@@ -2646,13 +2816,13 @@
 
             if (cmd.includes('tienda') || cmd.includes('volver al catalogo') || cmd.includes('volver al catálogo') || cmd.includes('catalogo general') || cmd.includes('catálogo general')) {
                 verTiendaPublica();
-                jarvisAgregarMensaje('Mostrando el catálogo general de la tienda.', 'jarvis', true);
+                jarvisAgregarMensaje('Listo, te muestro el catálogo general.', 'jarvis', true);
                 return;
             }
 
             if (!datosSesionRol) {
                 abrirModalAuth();
-                jarvisAgregarMensaje('Primero inicia sesión para navegar a los paneles internos.', 'jarvis', true);
+                jarvisAgregarMensaje('Primero inicia sesión para acceder a los paneles.', 'jarvis', true);
                 return;
             }
 
@@ -2664,53 +2834,53 @@
                 if (cmd.includes('auditoria') || cmd.includes('auditoría')) {
                     renderizarPanelAdmin();
                     setTimeout(() => cambiarTabAdmin('auditorias'), 50);
-                    jarvisAgregarMensaje('Abriendo Auditorías del sistema.', 'jarvis', true);
+                    jarvisAgregarMensaje('Abriendo auditorías del sistema.', 'jarvis', true);
                     return;
                 }
                 if (cmd.includes('usuario') || cmd.includes('seguridad')) {
                     renderizarPanelAdmin();
                     setTimeout(() => cambiarTabAdmin('usuarios'), 50);
-                    jarvisAgregarMensaje('Abriendo Seguridad y Usuarios.', 'jarvis', true);
+                    jarvisAgregarMensaje('Abriendo seguridad y usuarios.', 'jarvis', true);
                     return;
                 }
                 if (cmd.includes('panel') || cmd.includes('producto') || cmd.includes('catalogo') || cmd.includes('catálogo')) {
                     renderizarPanelAdmin();
                     setTimeout(() => cambiarTabAdmin('panel'), 50);
-                    jarvisAgregarMensaje('Abriendo el Panel del Administrador.', 'jarvis', true);
+                    jarvisAgregarMensaje('Abriendo el panel de administrador.', 'jarvis', true);
                     return;
                 }
             }
 
             if (cmd.includes('cierre') || cmd.includes('caja')) {
                 if (esVendedor) {
-                    jarvisAgregarMensaje('El cierre de caja está disponible para el rol de Dueño de Negocio.', 'jarvis', true);
+                    jarvisAgregarMensaje('El cierre de caja corresponde al dueño de negocio.', 'jarvis', true);
                     return;
                 }
                 renderizarPanelDueno(datosSesionRol);
                 setTimeout(() => cambiarTabDueno('cierre-caja'), 50);
-                jarvisAgregarMensaje('Abriendo Cierre de Caja y Conciliación.', 'jarvis', true);
+                jarvisAgregarMensaje('Abriendo cierre de caja.', 'jarvis', true);
                 return;
             }
 
             if (cmd.includes('vendedor')) {
                 if (esVendedor) {
-                    jarvisAgregarMensaje('La gestión de vendedores pertenece al panel del Dueño de Negocio.', 'jarvis', true);
+                    jarvisAgregarMensaje('La gestión de vendedores pertenece al dueño de negocio.', 'jarvis', true);
                     return;
                 }
                 renderizarPanelDueno(datosSesionRol);
                 setTimeout(() => cambiarTabDueno('panel-dueno'), 50);
-                jarvisAgregarMensaje('Abriendo Gestión de Vendedores.', 'jarvis', true);
+                jarvisAgregarMensaje('Abriendo gestión de vendedores.', 'jarvis', true);
                 return;
             }
 
             if (cmd.includes('catalogo') || cmd.includes('catálogo') || cmd.includes('stock')) {
                 if (esVendedor) {
-                    jarvisAgregarMensaje('El control de catálogo y stock pertenece al panel del Dueño de Negocio.', 'jarvis', true);
+                    jarvisAgregarMensaje('El control de catálogo pertenece al dueño de negocio.', 'jarvis', true);
                     return;
                 }
                 renderizarPanelDueno(datosSesionRol);
                 setTimeout(() => cambiarTabDueno('catalogo'), 50);
-                jarvisAgregarMensaje('Abriendo Catálogo y Control de Stock.', 'jarvis', true);
+                jarvisAgregarMensaje('Abriendo catálogo y stock.', 'jarvis', true);
                 return;
             }
 
@@ -2721,7 +2891,7 @@
                 return;
             }
 
-            jarvisAgregarMensaje('No reconocí ese comando. Prueba con: "balance", "ventas", "cierre de caja", "catálogo", "vendedores" o "volver al catálogo".', 'jarvis', true);
+            jarvisAgregarMensaje('No alcancé a ubicar ese comando. Puedes decirme "balance", "detalles", "ventas", "cierre de caja" o "volver al catálogo".', 'jarvis', true);
         }
     </script>
 </body>
