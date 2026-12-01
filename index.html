@@ -12,15 +12,15 @@
 <body class="bg-slate-50 text-slate-800 font-sans">
 
     <!-- Header / Navbar -->
-    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50 border-b border-slate-800">
         <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-            <h1 class="text-xl font-bold cursor-pointer tracking-wide text-indigo-400" onclick="verTiendaPublica()">Marketplace Multi-Comercio</h1>
+            <h1 class="text-xl font-bold cursor-pointer tracking-wide text-blue-300" onclick="verTiendaPublica()">Marketplace Multi-Comercio</h1>
             <div class="flex items-center space-x-4">
-                <button onclick="verCarrito()" class="relative bg-indigo-600 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-indigo-500 transition">
-                    🛒 Carrito <span id="cart-count" class="bg-rose-500 text-xs px-1.5 py-0.5 rounded-full ml-1 font-bold">0</span>
+                <button onclick="verCarrito()" class="relative bg-blue-900 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-800 transition border border-blue-700/60">
+                    🛒 Carrito <span id="cart-count" class="bg-red-700 text-xs px-1.5 py-0.5 rounded-full ml-1 font-bold">0</span>
                 </button>
                 <div id="auth-nav-container">
-                    <button onclick="abrirModalAuth()" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-indigo-500 transition shadow-sm">
+                    <button onclick="abrirModalAuth()" class="bg-blue-900 text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-blue-800 transition shadow-sm border border-blue-700/60">
                         Acceso Socios / Admin / Vendedores
                     </button>
                 </div>
@@ -35,46 +35,46 @@
 
     <!-- Modal de Autenticación -->
     <div id="auth-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center z-50">
-        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md relative border border-slate-100">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md relative border border-slate-200">
             <button onclick="cerrarModalAuth()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
             <h2 class="text-xl font-bold mb-4 text-slate-900">Iniciar Sesión en el Sistema</h2>
             <form id="login-form" onsubmit="manejarLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Correo Electrónico</label>
-                    <input type="email" id="login-email" required placeholder="ej. elio.ravelo19@gmail.com" class="w-full mt-1 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="email" id="login-email" required placeholder="ej. elio.ravelo19@gmail.com" class="w-full mt-1 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-800 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Contraseña</label>
-                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full mt-1 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full mt-1 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-800 focus:outline-none">
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-semibold hover:bg-indigo-700 transition shadow-md shadow-indigo-100">Entrar al Panel</button>
+                <button type="submit" class="w-full bg-blue-900 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-800 transition shadow-sm">Entrar al Panel</button>
             </form>
         </div>
     </div>
 
     <!-- Modal de Detalle de Orden -->
-    <div id="modal-detalle-orden" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+    <div id="modal-detalle-orden" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
         <div class="bg-white text-slate-800 p-6 rounded-2xl shadow-2xl w-full max-w-lg relative border border-slate-200">
             <button onclick="cerrarModalDetalleOrden()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
-            <h3 id="modal-orden-titulo" class="text-xl font-bold mb-4 text-indigo-600">Detalles de la Orden</h3>
+            <h3 id="modal-orden-titulo" class="text-xl font-bold mb-4 text-blue-900">Detalles de la Orden</h3>
             <div id="modal-orden-contenido" class="space-y-3 text-sm max-h-[70vh] overflow-y-auto pr-2"></div>
             <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
-                <button onclick="cerrarModalDetalleOrden()" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-700 transition">Cerrar</button>
+                <button onclick="cerrarModalDetalleOrden()" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-800 transition">Cerrar</button>
             </div>
         </div>
     </div>
 
     <!-- Modal CRM Dinámico para Usuarios / Vendedores -->
-    <div id="modal-usuario-crm" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+    <div id="modal-usuario-crm" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
         <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-2xl w-full max-w-lg relative border border-slate-700">
             <button onclick="cerrarModalUsuario()" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-xl">&times;</button>
-            <h3 id="modal-usuario-titulo" class="text-xl font-bold mb-4 text-indigo-400">Registrar Nuevo Usuario</h3>
+            <h3 id="modal-usuario-titulo" class="text-xl font-bold mb-4 text-blue-300">Registrar Nuevo Usuario</h3>
             
             <form id="form-usuario-crm" onsubmit="guardarUsuarioModal(event)" class="space-y-4">
                 <input type="hidden" id="usuario-edit-id">
                 <div id="contenedor-rol-select">
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Rol del Usuario</label>
-                    <select id="modal-rol" onchange="onCambioRolModal()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <select id="modal-rol" onchange="onCambioRolModal()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-blue-700 focus:outline-none">
                         <option value="Vendedor">Vendedor</option>
                         <option value="Dueño de Negocio">Dueño de Negocio</option>
                         <option value="Administrador">Administrador</option>
@@ -82,30 +82,30 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Comercio Afiliado / Asignación</label>
-                    <input type="text" id="modal-comercio" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="text" id="modal-comercio" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-blue-700 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nombre Completo</label>
-                    <input type="text" id="modal-nombre" required placeholder="Ej. Antonio Molina" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="text" id="modal-nombre" required placeholder="Ej. Antonio Molina" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-blue-700 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Correo Electrónico</label>
-                    <input type="email" id="modal-email" required placeholder="Ej. antonio.01@gmail.com" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="email" id="modal-email" required placeholder="Ej. antonio.01@gmail.com" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-blue-700 focus:outline-none">
                 </div>
                 <div id="grupo-telefono">
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Número de Teléfono / WhatsApp</label>
-                    <input type="text" id="modal-telefono" placeholder="Ej. +584122349994" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="text" id="modal-telefono" placeholder="Ej. +584122349994" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-blue-700 focus:outline-none">
                 </div>
                 <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
                     <button type="button" onclick="cerrarModalUsuario()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl text-sm font-semibold transition">Cancelar</button>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-md shadow-indigo-900/50">Guardar</button>
+                    <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-sm">Guardar</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Modal Forma de Pago al Concretar Venta -->
-    <div id="modal-forma-pago" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+    <div id="modal-forma-pago" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
         <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-2xl w-full max-w-lg relative border border-slate-700">
             <button onclick="cerrarModalFormaPago()" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-xl">&times;</button>
             <h3 id="modal-pago-titulo" class="text-xl font-bold mb-1 text-emerald-400">Forma de Pago</h3>
@@ -116,12 +116,12 @@
 
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nombre del Cliente</label>
-                    <input type="text" id="pago-cliente-nombre" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="text" id="pago-cliente-nombre" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Forma de Pago</label>
-                    <select id="pago-metodo" onchange="onCambioMetodoPago()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <select id="pago-metodo" onchange="onCambioMetodoPago()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
                         <option value="">Selecciona una opción...</option>
                         <option value="Pago Móvil">Pago Móvil</option>
                         <option value="Tarjeta de Débito">Tarjeta de Débito</option>
@@ -204,7 +204,7 @@
 
                 <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
                     <button type="button" onclick="cerrarModalFormaPago()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl text-sm font-semibold transition">Cancelar</button>
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-md">Guardar y Concretar Venta</button>
+                    <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-sm">Guardar y Concretar Venta</button>
                 </div>
             </form>
         </div>
@@ -266,7 +266,7 @@
             if (usuarioActual) {
                 container.innerHTML = `
                     <span class="text-sm mr-2 font-medium text-slate-300">${usuarioActual.email} (${datosSesionRol.rol})</span>
-                    <button onclick="cerrarSesion()" class="bg-rose-600 text-white px-3 py-1 rounded-lg text-sm hover:bg-rose-500 transition shadow-sm">Salir</button>
+                    <button onclick="cerrarSesion()" class="bg-red-700 text-white px-3 py-1 rounded-lg text-sm hover:bg-red-800 transition shadow-sm">Salir</button>
                 `;
             }
         }
@@ -317,7 +317,7 @@
                 const grid = document.getElementById('productos-grid');
                 if (!grid) return;
                 if (error || !data || data.length === 0) {
-                    grid.innerHTML = `<p class="text-center col-span-3 text-slate-500 bg-white p-8 rounded-xl shadow-sm border border-slate-100">No hay productos disponibles en este momento.</p>`;
+                    grid.innerHTML = `<p class="text-center col-span-3 text-slate-500 bg-white p-8 rounded-xl shadow-sm border border-slate-200">No hay productos disponibles en este momento.</p>`;
                     return;
                 }
                 grid.innerHTML = data.map(p => {
@@ -332,21 +332,21 @@
                     };
 
                     return `
-                        <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
                             <div>
-                                <div class="h-48 w-full overflow-hidden bg-slate-100 relative">
-                                    <img src="${productoLimpio.imagen_url}" alt="${productoLimpio.nombre}" class="w-full h-full object-cover">
-                                    <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 bg-white/90 backdrop-blur-sm text-indigo-600 rounded-full shadow-sm">${productoLimpio.comercio_email}</span>
+                                <div style="width: 100%; height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; background-color: #f1f5f9;">
+                                    <img src="${productoLimpio.imagen_url}" alt="${productoLimpio.nombre}" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
+                                    <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 bg-white/95 text-blue-900 rounded-full shadow-sm border border-slate-200">${productoLimpio.comercio_email}</span>
                                 </div>
                                 <div class="p-5">
                                     <h3 class="font-bold text-lg text-slate-900">${productoLimpio.nombre}</h3>
                                     <p class="text-slate-600 text-sm mt-1">${productoLimpio.descripcion || 'Sin descripción'}</p>
-                                    <p class="text-indigo-600 font-extrabold text-2xl mt-4">$${productoLimpio.precio}</p>
+                                    <p class="text-blue-900 font-extrabold text-2xl mt-4">$${productoLimpio.precio}</p>
                                     <p class="text-xs text-slate-400 mt-1">Stock disponible: ${productoLimpio.stock}</p>
                                 </div>
                             </div>
                             <div class="p-5 pt-0">
-                                <button onclick='agregarAlCarrito(${JSON.stringify(productoLimpio)})' class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-semibold hover:bg-indigo-700 transition shadow-sm">Agregar al Carrito</button>
+                                <button onclick='agregarAlCarrito(${JSON.stringify(productoLimpio)})' class="w-full bg-blue-900 text-white py-2.5 rounded-xl font-semibold hover:bg-blue-800 transition shadow-sm">Agregar al Carrito</button>
                             </div>
                         </div>
                     `;
@@ -385,25 +385,25 @@
         function verCarrito() {
             const main = document.getElementById('main-content');
             if (carrito.length === 0) {
-                main.innerHTML = `<div class="text-center py-16 bg-white rounded-2xl shadow-sm border border-slate-100"><h2 class="text-2xl font-bold text-slate-700">Tu carrito está vacío</h2><button onclick="verTiendaPublica()" class="mt-4 bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-indigo-700 transition">Volver a la tienda</button></div>`;
+                main.innerHTML = `<div class="text-center py-16 bg-white rounded-2xl shadow-sm border border-slate-200"><h2 class="text-2xl font-bold text-slate-700">Tu carrito está vacío</h2><button onclick="verTiendaPublica()" class="mt-4 bg-blue-900 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-blue-800 transition">Volver a la tienda</button></div>`;
                 return;
             }
             main.innerHTML = `
                 <h2 class="text-2xl font-bold mb-6 text-slate-900">Finalizar Pedido</h2>
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 max-w-xl mx-auto space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto space-y-4">
                     ${carrito.map(i => `<div class="flex justify-between border-b border-slate-100 py-3 text-sm"><span>${i.nombre} (x${i.cantidad})</span><span class="font-semibold">$${i.precio * i.cantidad}</span></div>`).join('')}
                     <div class="pt-4 space-y-4">
-                        <input type="text" id="cliente-nombre" placeholder="Tu Nombre Completo" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                        <input type="text" id="cliente-telefono" placeholder="Número de Teléfono (ej. 04121234567)" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="cliente-nombre" placeholder="Tu Nombre Completo" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
+                        <input type="text" id="cliente-telefono" placeholder="Número de Teléfono (ej. 04121234567)" class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                             <p class="font-bold text-slate-700">Términos y Condiciones:</p>
                             <p>Al confirmar el pedido, usted acepta los términos de servicio y responsabilidad de pagos directos al comercio afiliado.</p>
                         </div>
                         <div class="flex items-center space-x-2 text-sm text-slate-700">
-                            <input type="checkbox" id="terminos-check" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" id="terminos-check" class="rounded border-slate-300 text-blue-900 focus:ring-blue-800">
                             <label for="terminos-check">Acepto los Términos y Condiciones obligatorios.</label>
                         </div>
-                        <button onclick="enviarPedidoMarketplace()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-700 transition shadow-sm">Confirmar y Enviar Pedido vía WhatsApp</button>
+                        <button onclick="enviarPedidoMarketplace()" class="w-full bg-emerald-700 text-white py-3 rounded-xl font-bold hover:bg-emerald-800 transition shadow-sm">Confirmar y Enviar Pedido vía WhatsApp</button>
                     </div>
                 </div>
             `;
@@ -511,9 +511,9 @@
                     <p class="text-slate-500 text-sm">Control central del sistema</p>
                 </div>
                 <div class="flex flex-col md:flex-row gap-6">
-                    <div class="w-full md:w-64 bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col space-y-2 h-fit">
+                    <div class="w-full md:w-64 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col space-y-2 h-fit">
                         <h3 class="font-bold text-slate-900 text-sm uppercase px-2 tracking-wider text-slate-400 mb-1">Navegación</h3>
-                        <button onclick="cambiarTabAdmin('panel')" id="btn-admin-panel" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition shadow-sm">Panel del Administrador</button>
+                        <button onclick="cambiarTabAdmin('panel')" id="btn-admin-panel" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-blue-900 text-white transition shadow-sm">Panel del Administrador</button>
                         <button onclick="cambiarTabAdmin('auditorias')" id="btn-admin-auditorias" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Auditorías</button>
                         <button onclick="cambiarTabAdmin('usuarios')" id="btn-admin-usuarios" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Seguridad y Usuarios</button>
                     </div>
@@ -555,7 +555,7 @@
                 const btn = document.getElementById(`btn-admin-${t}`);
                 if (btn) {
                     btn.className = t === tab ? 
-                        'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition shadow-sm' : 
+                        'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-blue-900 text-white transition shadow-sm' : 
                         'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
                 }
             });
@@ -564,39 +564,39 @@
             if (tab === 'panel') {
                 area.innerHTML = `
                     <div class="space-y-6">
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 max-w-xl">
-                            <h3 class="font-bold text-lg mb-4 text-indigo-600">Cargar Producto al Comercio</h3>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-xl">
+                            <h3 class="font-bold text-lg mb-4 text-blue-900">Cargar Producto al Comercio</h3>
                             <form onsubmit="adminGuardarProducto(event)" class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Comercio Destino</label>
-                                    <select id="adm-comercio" required class="w-full mt-1 border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <select id="adm-comercio" required class="w-full mt-1 border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
                                         <option value="">Cargando comercios...</option>
                                     </select>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Nombre del Producto</label>
-                                    <input type="text" id="adm-nombre" placeholder="Ej. Camisa Deportiva" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <input type="text" id="adm-nombre" placeholder="Ej. Camisa Deportiva" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Precio ($)</label>
-                                    <input type="number" id="adm-precio" placeholder="0.00" step="0.01" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <input type="number" id="adm-precio" placeholder="0.00" step="0.01" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Stock Inicial</label>
-                                    <input type="number" id="adm-stock" placeholder="0" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <input type="number" id="adm-stock" placeholder="0" required class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Adjuntar Imagen del Producto</label>
-                                    <input type="file" id="adm-imagen-file" accept="image/*" required class="w-full border border-slate-300 p-2 rounded-xl text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 bg-white">
+                                    <input type="file" id="adm-imagen-file" accept="image/*" required class="w-full border border-slate-300 p-2 rounded-xl text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-900 hover:file:bg-blue-100 bg-white">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
-                                    <textarea id="adm-desc" placeholder="Detalles del producto..." class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                                    <textarea id="adm-desc" placeholder="Detalles del producto..." class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none"></textarea>
                                 </div>
-                                <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition shadow-sm">Guardar Producto</button>
+                                <button type="submit" class="w-full bg-blue-900 text-white py-3 rounded-xl font-semibold hover:bg-blue-800 transition shadow-sm">Guardar Producto</button>
                             </form>
                         </div>
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <h3 class="font-bold text-lg mb-4 text-slate-900">Listado General de Productos en el Sistema</h3>
                             <div id="admin-productos-lista" class="overflow-x-auto"><p class="text-slate-400">Cargando productos...</p></div>
                         </div>
@@ -607,16 +607,16 @@
             } else if (tab === 'auditorias') {
                 area.innerHTML = `
                     <div class="space-y-6">
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                            <h3 class="font-bold text-lg mb-3 text-indigo-600">Auditoría Lateral del Sistema</h3>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <h3 class="font-bold text-lg mb-3 text-blue-900">Auditoría Lateral del Sistema</h3>
                             <div id="admin-log-container" class="bg-slate-50 p-4 rounded-xl border border-slate-200 h-40 overflow-y-auto text-xs font-mono text-slate-700">
                                 Cargando registros de auditoría...
                             </div>
                         </div>
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div class="flex justify-between items-center mb-4">
                                 <h3 class="text-xl font-bold text-slate-900">Auditoría Global de Órdenes y T&C</h3>
-                                <button onclick="eliminarTodasLasOrdenes()" class="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-rose-700 transition">🗑️ Limpiar Todas las Órdenes</button>
+                                <button onclick="eliminarTodasLasOrdenes()" class="bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-800 transition">🗑️ Limpiar Todas las Órdenes</button>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                                 <input type="text" id="adm-search" placeholder="Buscar por orden, teléfono o cliente..." class="border border-slate-300 p-2.5 rounded-xl text-sm" oninput="cargarAuditoriaAdmin()">
@@ -636,23 +636,23 @@
                 area.innerHTML = `
                     <div class="space-y-6">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Administradores</p>
-                                <h4 class="text-2xl font-bold text-indigo-600" id="count-admin">1</h4>
+                                <h4 class="text-2xl font-bold text-blue-900" id="count-admin">1</h4>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Dueños de Negocio</p>
-                                <h4 class="text-2xl font-bold text-emerald-600" id="count-duenos">2</h4>
+                                <h4 class="text-2xl font-bold text-emerald-700" id="count-duenos">2</h4>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Vendedores Registrados</p>
-                                <h4 class="text-2xl font-bold text-amber-600" id="count-vendedores">0</h4>
+                                <h4 class="text-2xl font-bold text-slate-800" id="count-vendedores">0</h4>
                             </div>
                         </div>
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div class="flex justify-between items-center mb-4">
                                 <h3 class="text-xl font-bold text-slate-900">Gestión de Usuarios y Roles</h3>
-                                <button onclick="abrirModalNuevoUsuario()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm hover:bg-indigo-700 transition">+ Nuevo Usuario</button>
+                                <button onclick="abrirModalNuevoUsuario()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm hover:bg-blue-800 transition">+ Nuevo Usuario</button>
                             </div>
                             <div id="tabla-usuarios-sistema" class="overflow-x-auto"><p class="text-slate-400">Cargando usuarios...</p></div>
                         </div>
@@ -689,11 +689,11 @@
                                 return `
                                     <tr class="border-b border-slate-100">
                                         <td class="p-3 font-bold">${pNombre}</td>
-                                        <td class="p-3 text-indigo-600">${cEmail}</td>
+                                        <td class="p-3 text-blue-900">${cEmail}</td>
                                         <td class="p-3">$${p.precio}</td>
                                         <td class="p-3">${p.stock}</td>
                                         <td class="p-3">
-                                            <button onclick="eliminarProductoGlobalAdmin('${p.id}')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-rose-700 transition">Eliminar</button>
+                                            <button onclick="eliminarProductoGlobalAdmin('${p.id}')" class="bg-red-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-red-800 transition">Eliminar</button>
                                         </td>
                                     </tr>
                                 `;
@@ -760,14 +760,14 @@
                                 <tr class="border-b border-slate-100">
                                     <td class="p-3 font-bold">${u.nombre}</td>
                                     <td class="p-3">${u.email}</td>
-                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.rol === 'Administrador' ? 'bg-purple-100 text-purple-800' : u.rol === 'Dueño de Negocio' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${u.rol}</span></td>
+                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.rol === 'Administrador' ? 'bg-slate-200 text-slate-900' : u.rol === 'Dueño de Negocio' ? 'bg-blue-100 text-blue-900' : 'bg-slate-100 text-slate-700'}">${u.rol}</span></td>
                                     <td class="p-3 text-slate-600">${u.comercio_email}</td>
                                     <td class="p-3">${u.telefono || 'N/A'}</td>
-                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
                                     <td class="p-3 space-x-2">
                                         ${u.id !== 'admin-1' && u.id !== 'dueño-1' ? `
-                                            <button onclick="abrirModalEditarUsuario('${u.id}', '${u.nombre}', '${u.email}', '${u.telefono || ''}', '${u.comercio_email}', '${u.rol}')" class="text-indigo-600 hover:underline font-semibold text-xs">Modificar</button>
-                                            <button onclick="eliminarUsuarioSistema('${u.id}')" class="text-rose-600 hover:underline font-semibold text-xs">Eliminar</button>
+                                            <button onclick="abrirModalEditarUsuario('${u.id}', '${u.nombre}', '${u.email}', '${u.telefono || ''}', '${u.comercio_email}', '${u.rol}')" class="text-blue-900 hover:underline font-semibold text-xs">Modificar</button>
+                                            <button onclick="eliminarUsuarioSistema('${u.id}')" class="text-red-700 hover:underline font-semibold text-xs">Eliminar</button>
                                         ` : `<span class="text-xs text-slate-400">Sistema Fijo</span>`}
                                     </td>
                                 </tr>
@@ -1008,7 +1008,7 @@
                 const { data, error } = await query;
 
                 if (error) {
-                    container.innerHTML = `<p class="text-rose-500 py-4">Error al cargar auditoría: ${error.message}</p>`;
+                    container.innerHTML = `<p class="text-red-600 py-4">Error al cargar auditoría: ${error.message}</p>`;
                     return;
                 }
 
@@ -1051,16 +1051,16 @@
                                 const vendedorOrden = o.vendedor_email || 'Sin asignar';
                                 return `
                                     <tr class="border-b border-slate-100">
-                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-indigo-600 hover:underline">${numOrden}</button></td>
+                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-900 hover:underline">${numOrden}</button></td>
                                         <td class="p-3">${o.comercio_email || o.dueno_email || 'polar'}</td>
                                         <td class="p-3">${o.cliente_nombre || 'N/A'}</td>
                                         <td class="p-3">${o.cliente_telefono || 'N/A'}</td>
                                         <td class="p-3">${vendedorOrden}</td>
                                         <td class="p-3 font-semibold">$${o.total || 0}</td>
-                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${estatusOrden === 'Concretado' ? 'bg-emerald-100 text-emerald-800' : estatusOrden === 'No Concretado' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${estatusOrden}</span></td>
+                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${estatusOrden === 'Concretado' ? 'bg-emerald-100 text-emerald-800' : estatusOrden === 'No Concretado' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}">${estatusOrden}</span></td>
                                         <td class="p-3 space-x-2">
-                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">PDF T&C</button>
-                                            <button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">Eliminar</button>
+                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-blue-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-blue-800">PDF T&C</button>
+                                            <button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-red-800">Eliminar</button>
                                         </td>
                                     </tr>
                                 `;
@@ -1070,7 +1070,7 @@
                 `;
             } catch (err) {
                 console.error(err);
-                container.innerHTML = `<p class="text-rose-500 py-4">Error al conectar con la base de datos.</p>`;
+                container.innerHTML = `<p class="text-red-600 py-4">Error al conectar con la base de datos.</p>`;
             }
         }
 
@@ -1105,17 +1105,17 @@
                     ${esVendedor ? `
                     <div class="flex items-center space-x-3 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm">
                         <span class="text-xs font-semibold uppercase text-slate-500">Disponibilidad:</span>
-                        <span id="badge-estado-vendedor" class="px-2.5 py-1 text-xs rounded-full font-semibold ${estaActivo ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${estaActivo ? 'Activo' : 'Inactivo'}</span>
-                        <button onclick="toggleEstadoPropioVendedor()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition">${estaActivo ? 'Marcar Inactivo' : 'Activar para Pedidos'}</button>
+                        <span id="badge-estado-vendedor" class="px-2.5 py-1 text-xs rounded-full font-semibold ${estaActivo ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${estaActivo ? 'Activo' : 'Inactivo'}</span>
+                        <button onclick="toggleEstadoPropioVendedor()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition">${estaActivo ? 'Marcar Inactivo' : 'Activar para Pedidos'}</button>
                     </div>
                     ` : ''}
                 </div>
                 <div class="flex flex-col md:flex-row gap-6">
-                    <div class="w-full md:w-64 bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col space-y-2 h-fit">
+                    <div class="w-full md:w-64 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col space-y-2 h-fit">
                         <h3 class="font-bold text-slate-900 text-sm uppercase px-2 tracking-wider text-slate-400 mb-1">Menú ${esVendedor ? 'Vendedor' : 'Dueño'}</h3>
                         ${!esVendedor ? `<button onclick="cambiarTabDueno('panel-dueno')" id="btn-dueno-panel-dueno" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Panel del Dueño</button>` : ''}
                         ${!esVendedor ? `<button onclick="cambiarTabDueno('catalogo')" id="btn-dueno-catalogo" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Catálogo & Stock</button>` : ''}
-                        <button onclick="cambiarTabDueno('estadisticas')" id="btn-dueno-estadisticas" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition shadow-sm">${esVendedor ? 'Mis Pedidos Asignados' : 'Ventas y Estadísticas'}</button>
+                        <button onclick="cambiarTabDueno('estadisticas')" id="btn-dueno-estadisticas" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-blue-900 text-white transition shadow-sm">${esVendedor ? 'Mis Pedidos Asignados' : 'Ventas y Estadísticas'}</button>
                         ${!esVendedor ? `<button onclick="cambiarTabDueno('cierre-caja')" id="btn-dueno-cierre-caja" class="w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Cierre de Caja</button>` : ''}
                     </div>
                     <div class="flex-1" id="dueno-content-area"></div>
@@ -1148,7 +1148,7 @@
                 const btn = document.getElementById(`btn-dueno-${t}`);
                 if (btn) {
                     btn.className = t === tab ? 
-                        'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition shadow-sm' : 
+                        'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-blue-900 text-white transition shadow-sm' : 
                         'w-full text-left px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
                 }
             });
@@ -1158,13 +1158,13 @@
 
             if (tab === 'panel-dueno' && !esVendedor) {
                 area.innerHTML = `
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
                                 <h3 class="text-xl font-bold text-slate-900">Gestión de Vendedores</h3>
                                 <p class="text-slate-500 text-xs">Crea, modifica, activa/inactiva o elimina los vendedores asignados a tu comercio.</p>
                             </div>
-                            <button onclick="abrirModalNuevoUsuario('${comercioId}')" class="bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:bg-indigo-700 transition">+ Nuevo Vendedor</button>
+                            <button onclick="abrirModalNuevoUsuario('${comercioId}')" class="bg-blue-900 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:bg-blue-800 transition">+ Nuevo Vendedor</button>
                         </div>
                         <div id="lista-vendedores-dueno-container" class="overflow-x-auto"><p class="text-slate-400">Cargando vendedores...</p></div>
                     </div>
@@ -1172,10 +1172,10 @@
                 cargarVendedoresPanelDueno();
             } else if (tab === 'catalogo' && !esVendedor) {
                 area.innerHTML = `
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <h3 class="text-xl font-bold text-slate-900">Mi Catálogo y Control de Stock</h3>
-                            <input type="text" id="catalogo-search" placeholder="Buscar producto por nombre..." class="border border-slate-300 p-2.5 rounded-xl text-sm w-full sm:w-72 focus:ring-2 focus:ring-indigo-500 focus:outline-none" oninput="filtrarCatalogoDueno()">
+                            <input type="text" id="catalogo-search" placeholder="Buscar producto por nombre..." class="border border-slate-300 p-2.5 rounded-xl text-sm w-full sm:w-72 focus:ring-2 focus:ring-blue-800 focus:outline-none" oninput="filtrarCatalogoDueno()">
                         </div>
                         <div id="catalogo-stock-container"><p class="text-slate-400">Cargando productos...</p></div>
                     </div>
@@ -1186,40 +1186,40 @@
                     <div class="space-y-6">
                         ${!esVendedor ? `
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Ventas Totales Cerradas</p>
-                                <h4 class="text-2xl font-bold text-indigo-600" id="stat-totales">0</h4>
+                                <h4 class="text-2xl font-bold text-blue-900" id="stat-totales">0</h4>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Ingresos Totales ($)</p>
-                                <h4 class="text-2xl font-bold text-emerald-600" id="stat-ingresos">$0.00</h4>
+                                <h4 class="text-2xl font-bold text-emerald-700" id="stat-ingresos">$0.00</h4>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Ventas Abiertas (Pendientes)</p>
-                                <h4 class="text-2xl font-bold text-amber-600" id="stat-abiertas">0</h4>
+                                <h4 class="text-2xl font-bold text-slate-800" id="stat-abiertas">0</h4>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                                 <p class="text-slate-500 text-sm">Ventas Cerradas</p>
-                                <h4 class="text-2xl font-bold text-purple-600" id="stat-cerradas">0</h4>
+                                <h4 class="text-2xl font-bold text-slate-800" id="stat-cerradas">0</h4>
                             </div>
                         </div>
 
                         <div class="flex justify-end">
-                            <button onclick="eliminarTodasLasOrdenes()" class="bg-rose-600 text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-rose-700 transition shadow-sm">🗑️ Limpiar / Eliminar Todas las Órdenes</button>
+                            <button onclick="eliminarTodasLasOrdenes()" class="bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-red-800 transition shadow-sm">🗑️ Limpiar / Eliminar Todas las Órdenes</button>
                         </div>
 
-                        <div id="alerta-ordenes-pendientes" class="bg-amber-50 border border-amber-200 p-4 rounded-2xl hidden">
-                            <h4 class="font-bold text-amber-800 text-sm mb-1">⚠️ Órdenes sin Vendedor Activo / Pendientes por Asignar</h4>
-                            <p class="text-xs text-amber-700 mb-2">Hay órdenes registradas donde los vendedores estaban ocupados o inactivos. Puedes reasignarlas o gestionarlas aquí:</p>
+                        <div id="alerta-ordenes-pendientes" class="bg-slate-100 border border-slate-300 p-4 rounded-2xl hidden">
+                            <h4 class="font-bold text-slate-900 text-sm mb-1">⚠️ Órdenes sin Vendedor Activo / Pendientes por Asignar</h4>
+                            <p class="text-xs text-slate-600 mb-2">Hay órdenes registradas donde los vendedores estaban ocupados o inactivos. Puedes reasignarlas o gestionarlas aquí:</p>
                             <div id="tabla-ordenes-pendientes-asignar" class="overflow-x-auto"></div>
                         </div>
                         ` : ''}
 
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                 <h3 class="text-xl font-bold text-slate-900">${esVendedor ? 'Mis Órdenes Asignadas' : 'Detalle de Órdenes y Estatus'}</h3>
                                 <div class="flex flex-wrap gap-2">
-                                    <button onclick="filtrarVentasDueno('todas')" id="btn-filtro-todas" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold">Todas</button>
+                                    <button onclick="filtrarVentasDueno('todas')" id="btn-filtro-todas" class="px-3 py-1.5 bg-blue-900 text-white rounded-lg text-xs font-semibold">Todas</button>
                                     <button onclick="filtrarVentasDueno('Pendiente')" id="btn-filtro-abiertas" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200">Abiertas (Pendientes)</button>
                                     <button onclick="filtrarVentasDueno('Cerradas')" id="btn-filtro-cerradas" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200">Cerradas (Concretadas/No)</button>
                                 </div>
@@ -1238,7 +1238,7 @@
                 const mesActual = hoyISO.substring(0, 7);
                 area.innerHTML = `
                     <div class="space-y-6">
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                                 <div>
                                     <h3 class="text-xl font-bold text-slate-900">Cierre de Caja y Conciliación</h3>
@@ -1253,43 +1253,43 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <div class="bg-indigo-50/70 border border-indigo-100 p-4 rounded-2xl">
-                                    <p class="text-xs text-indigo-700 font-semibold">Total Cerrado en Sistema</p>
-                                    <h4 id="cierre-total-sistema" class="text-2xl font-extrabold text-indigo-700 mt-1">$0.00</h4>
+                                <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                                    <p class="text-xs text-blue-900 font-semibold">Total Cerrado en Sistema</p>
+                                    <h4 id="cierre-total-sistema" class="text-2xl font-extrabold text-blue-900 mt-1">$0.00</h4>
                                     <p id="cierre-cantidad-ventas" class="text-xs text-slate-500 mt-1">0 ventas concretadas</p>
                                 </div>
-                                <div class="bg-emerald-50/70 border border-emerald-100 p-4 rounded-2xl">
-                                    <p class="text-xs text-emerald-700 font-semibold">Pago Móvil (Sistema)</p>
+                                <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                                    <p class="text-xs text-emerald-800 font-semibold">Pago Móvil (Sistema)</p>
                                     <h4 id="cierre-sys-pm" class="text-xl font-extrabold text-emerald-700 mt-1">$0.00</h4>
                                     <p id="cierre-cnt-pm" class="text-xs text-slate-500 mt-1">0 órdenes</p>
                                 </div>
-                                <div class="bg-sky-50/70 border border-sky-100 p-4 rounded-2xl">
-                                    <p class="text-xs text-sky-700 font-semibold">Tarjeta de Débito (Sistema)</p>
-                                    <h4 id="cierre-sys-td" class="text-xl font-extrabold text-sky-700 mt-1">$0.00</h4>
+                                <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                                    <p class="text-xs text-slate-700 font-semibold">Tarjeta de Débito (Sistema)</p>
+                                    <h4 id="cierre-sys-td" class="text-xl font-extrabold text-slate-900 mt-1">$0.00</h4>
                                     <p id="cierre-cnt-td" class="text-xs text-slate-500 mt-1">0 órdenes</p>
                                 </div>
-                                <div class="bg-amber-50/70 border border-amber-100 p-4 rounded-2xl">
-                                    <p class="text-xs text-amber-700 font-semibold">Efectivo (Sistema)</p>
-                                    <h4 id="cierre-sys-ef" class="text-xl font-extrabold text-amber-700 mt-1">$0.00</h4>
+                                <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                                    <p class="text-xs text-slate-700 font-semibold">Efectivo (Sistema)</p>
+                                    <h4 id="cierre-sys-ef" class="text-xl font-extrabold text-slate-900 mt-1">$0.00</h4>
                                     <p id="cierre-cnt-ef" class="text-xs text-slate-500 mt-1">0 órdenes</p>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Desglose por Vendedor -->
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-3">
                             <h4 class="text-lg font-bold text-slate-900">Ventas por Vendedor</h4>
                             <div id="cierre-detalle-vendedores" class="space-y-3 text-sm"><p class="text-slate-400">Calculando...</p></div>
                         </div>
 
                         <!-- Desglose por Forma de Pago -->
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                             <h4 class="text-lg font-bold text-slate-900">Detalle por Forma de Pago</h4>
                             <div id="cierre-detalle-metodos" class="space-y-4 text-sm"><p class="text-slate-400">Calculando...</p></div>
                         </div>
 
                         <!-- Conciliación Manual, Tipo de Cierre y Confirmación -->
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
                             <div>
                                 <h4 class="text-lg font-bold text-slate-900">Conteo Manual y Observaciones del Cierre</h4>
                                 <p class="text-xs text-slate-500">Ingresa lo que tienes físicamente / en cuenta / en vouchers para comparar con el sistema.</p>
@@ -1317,7 +1317,7 @@
 
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Observaciones (Opcional — Disparidades de Caja o Inventario)</label>
-                                <textarea id="cierre-observaciones" rows="3" placeholder="Escribe aquí si hay alguna diferencia en efectivo, pago móvil, punto de venta o inventario..." class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                                <textarea id="cierre-observaciones" rows="3" placeholder="Escribe aquí si hay alguna diferencia en efectivo, pago móvil, punto de venta o inventario..." class="w-full border border-slate-300 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-800 focus:outline-none"></textarea>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-2 border-t border-slate-100">
@@ -1329,7 +1329,7 @@
                                     </select>
                                 </div>
                                 <div class="flex justify-end">
-                                    <button onclick="confirmarCierreCaja()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-sm transition">
+                                    <button onclick="confirmarCierreCaja()" class="w-full md:w-auto bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-sm transition">
                                         Confirmar Cierre y Descargar PDF + Excel
                                     </button>
                                 </div>
@@ -1337,7 +1337,7 @@
                         </div>
 
                         <!-- Historial de Cierres (Día y Mes) -->
-                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-3">
                             <h4 class="text-lg font-bold text-slate-900">Historial de Cierres Guardados</h4>
                             <div id="historial-cierres-container" class="overflow-x-auto text-sm"><p class="text-slate-400">Cargando historial...</p></div>
                         </div>
@@ -1381,11 +1381,11 @@
                                     <td class="p-3 font-bold">${v.nombre}</td>
                                     <td class="p-3">${v.email}</td>
                                     <td class="p-3">${v.telefono || 'N/A'}</td>
-                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${v.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${v.activo ? 'Activo' : 'Inactivo'}</span></td>
+                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${v.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${v.activo ? 'Activo' : 'Inactivo'}</span></td>
                                     <td class="p-3 space-x-2">
-                                        <button onclick="toggleEstadoVendedorDueno('${v.id}', ${!v.activo})" class="text-indigo-600 hover:underline font-semibold text-xs">${v.activo ? 'Inactivar' : 'Activar'}</button>
-                                        <button onclick="abrirModalEditarUsuario('${v.id}', '${v.nombre}', '${v.email}', '${v.telefono || ''}', '${v.comercio_email || v.dueno_email || 'polar'}', 'Vendedor')" class="text-amber-600 hover:underline font-semibold text-xs">Modificar</button>
-                                        <button onclick="eliminarUsuarioSistema('${v.id}')" class="text-rose-600 hover:underline font-semibold text-xs">Eliminar</button>
+                                        <button onclick="toggleEstadoVendedorDueno('${v.id}', ${!v.activo})" class="text-blue-900 hover:underline font-semibold text-xs">${v.activo ? 'Inactivar' : 'Activar'}</button>
+                                        <button onclick="abrirModalEditarUsuario('${v.id}', '${v.nombre}', '${v.email}', '${v.telefono || ''}', '${v.comercio_email || v.dueno_email || 'polar'}', 'Vendedor')" class="text-slate-700 hover:underline font-semibold text-xs">Modificar</button>
+                                        <button onclick="eliminarUsuarioSistema('${v.id}')" class="text-red-700 hover:underline font-semibold text-xs">Eliminar</button>
                                     </td>
                                 </tr>
                             `).join('')}
@@ -1455,20 +1455,20 @@
                         const pNombre = p.nombre || p.nombre_producto;
                         const pImg = p.imagen_url || '';
                         return `
-                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border border-slate-100 bg-slate-50/50 p-4 rounded-xl gap-4">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border border-slate-200 bg-slate-50/70 p-4 rounded-xl gap-4">
                                 <div class="flex items-center space-x-3">
                                     ${pImg ? `<img src="${pImg}" class="w-12 h-12 rounded-lg object-cover border border-slate-200">` : ''}
                                     <div>
                                         <h4 class="font-bold text-slate-900">${pNombre}</h4>
-                                        <p class="text-xs text-slate-500">Precio: $${p.precio} | Stock actual: <span class="font-bold text-indigo-600">${p.stock}</span></p>
+                                        <p class="text-xs text-slate-500">Precio: $${p.precio} | Stock actual: <span class="font-bold text-blue-900">${p.stock}</span></p>
                                     </div>
                                 </div>
                                 <div class="flex items-center space-x-3 w-full sm:w-auto">
                                     <div class="flex items-center space-x-2">
                                         <input type="number" id="input-stock-${p.id}" value="${p.stock}" class="w-20 border border-slate-300 p-1.5 rounded-lg text-sm bg-white">
-                                        <button onclick="actualizarStockDueno('${p.id}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">Guardar Stock</button>
+                                        <button onclick="actualizarStockDueno('${p.id}')" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-emerald-800">Guardar Stock</button>
                                     </div>
-                                    <button onclick="eliminarProductoDueno('${p.id}')" class="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-rose-700 transition">Eliminar</button>
+                                    <button onclick="eliminarProductoDueno('${p.id}')" class="bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-red-800 transition">Eliminar</button>
                                 </div>
                             </div>
                         `;
@@ -1507,7 +1507,7 @@
                 const btn = document.getElementById(`btn-filtro-${t}`);
                 if (btn) {
                     btn.className = (t === (tipo === 'Pendiente' ? 'abiertas' : tipo === 'Cerradas' ? 'cerradas' : 'todas')) ?
-                        'px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold' :
+                        'px-3 py-1.5 bg-blue-900 text-white rounded-lg text-xs font-semibold' :
                         'px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200';
                 }
             });
@@ -1526,7 +1526,7 @@
                 const { data: todosLosPedidos, error } = await supabaseClient.from('pedidos_marketplace').select('*');
                 
                 if (error) {
-                    container.innerHTML = `<p class="text-rose-500 py-4">Error al cargar órdenes: ${error.message}</p>`;
+                    container.innerHTML = `<p class="text-red-600 py-4">Error al cargar órdenes: ${error.message}</p>`;
                     return;
                 }
 
@@ -1569,7 +1569,7 @@
                         tablaPendientes.innerHTML = `
                             <table class="w-full text-left border-collapse text-xs">
                                 <thead>
-                                    <tr class="border-b border-amber-200 bg-amber-100/50">
+                                    <tr class="border-b border-slate-300 bg-slate-200/70">
                                         <th class="p-2">N° Orden</th>
                                         <th class="p-2">Cliente</th>
                                         <th class="p-2">Teléfono</th>
@@ -1579,12 +1579,12 @@
                                 </thead>
                                 <tbody>
                                     ${ordenesSinAsignar.map(o => `
-                                        <tr class="border-b border-amber-200">
-                                            <td class="p-2 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-indigo-600 hover:underline">${o.numero_orden}</button></td>
+                                        <tr class="border-b border-slate-200">
+                                            <td class="p-2 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-900 hover:underline">${o.numero_orden}</button></td>
                                             <td class="p-2">${o.cliente_nombre}</td>
                                             <td class="p-2">${o.cliente_telefono}</td>
                                             <td class="p-2 font-semibold">$${o.total}</td>
-                                            <td class="p-2"><button onclick="asignarVendedorOrdenModal('${o.id}')" class="bg-indigo-600 text-white px-2 py-1 rounded text-xs font-semibold">Asignar Vendedor</button></td>
+                                            <td class="p-2"><button onclick="asignarVendedorOrdenModal('${o.id}')" class="bg-blue-900 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-blue-800">Asignar Vendedor</button></td>
                                         </tr>
                                     `).join('')}
                                 </tbody>
@@ -1638,19 +1638,19 @@
 
                                 return `
                                     <tr class="border-b border-slate-100">
-                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-indigo-600 hover:underline">${o.numero_orden}</button></td>
+                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-900 hover:underline">${o.numero_orden}</button></td>
                                         <td class="p-3 text-xs text-slate-500">${fechaCreacion}</td>
                                         <td class="p-3">${o.cliente_nombre}<br><span class="text-xs text-slate-500">${o.cliente_telefono}</span></td>
-                                        <td class="p-3 text-indigo-600 font-medium">${o.vendedor_email || 'Sin asignar'}</td>
+                                        <td class="p-3 text-blue-900 font-medium">${o.vendedor_email || 'Sin asignar'}</td>
                                         <td class="p-3 font-semibold">$${o.total}</td>
-                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${est === 'Concretado' ? 'bg-emerald-100 text-emerald-800' : est === 'No Concretado' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${est}</span></td>
+                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${est === 'Concretado' ? 'bg-emerald-100 text-emerald-800' : est === 'No Concretado' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}">${est}</span></td>
                                         <td class="p-3 space-x-1">
                                             ${puedeModificarEstatus ? `
-                                                <button onclick='abrirModalFormaPago(${JSON.stringify(o)})' class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Concretar</button>
-                                                <button onclick="cambiarEstatusOrden('${o.id}', 'No Concretado')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Cerrar/No</button>
+                                                <button onclick='abrirModalFormaPago(${JSON.stringify(o)})' class="bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-emerald-800">Concretar</button>
+                                                <button onclick="cambiarEstatusOrden('${o.id}', 'No Concretado')" class="bg-red-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-red-800">Cerrar/No</button>
                                             ` : `<span class="text-xs text-slate-400 italic">Bloqueada (Solo Dueño)</span>`}
-                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-semibold">PDF T&C</button>
-                                            ${puedeEliminar ? `<button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Eliminar</button>` : ''}
+                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-blue-900 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-blue-800">PDF T&C</button>
+                                            ${puedeEliminar ? `<button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-red-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-red-800">Eliminar</button>` : ''}
                                         </td>
                                     </tr>
                                 `;
@@ -1660,7 +1660,7 @@
                 `;
             } catch (err) {
                 console.error(err);
-                container.innerHTML = `<p class="text-rose-500 py-4">Error al cargar las estadísticas y órdenes.</p>`;
+                container.innerHTML = `<p class="text-red-600 py-4">Error al cargar las estadísticas y órdenes.</p>`;
             }
         }
 
@@ -1782,10 +1782,10 @@
                         vendContainer.innerHTML = `<p class="text-slate-500">No hay ventas concretadas en el período seleccionado.</p>`;
                     } else {
                         vendContainer.innerHTML = listaVend.map(v => `
-                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2">
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
                                 <div class="flex flex-wrap justify-between items-center gap-2">
                                     <span class="font-bold text-slate-900">${v.vendedor}</span>
-                                    <span class="text-xs font-semibold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">${v.count} ventas — $${v.monto.toFixed(2)}</span>
+                                    <span class="text-xs font-semibold bg-blue-100 text-blue-900 px-3 py-1 rounded-full">${v.count} ventas — $${v.monto.toFixed(2)}</span>
                                 </div>
                                 <div class="divide-y divide-slate-200/70 text-xs">
                                     ${v.ordenes.map(ord => `
@@ -1868,10 +1868,10 @@
                                     ${cierresComercio.map(c => `
                                         <tr class="border-b border-slate-100">
                                             <td class="p-2.5">${c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleString() : (c.fecha_referencia || 'N/A')}</td>
-                                            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${c.tipo_cierre === 'Definitivo' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${c.tipo_cierre}</span></td>
+                                            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${c.tipo_cierre === 'Definitivo' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}">${c.tipo_cierre}</span></td>
                                             <td class="p-2.5 font-semibold">$${parseFloat(c.total_sistema || 0).toFixed(2)}</td>
                                             <td class="p-2.5">$${parseFloat(c.total_contado || 0).toFixed(2)}</td>
-                                            <td class="p-2.5 font-bold ${parseFloat(c.diferencia_total || 0) === 0 ? 'text-emerald-700' : 'text-rose-700'}">$${parseFloat(c.diferencia_total || 0).toFixed(2)}</td>
+                                            <td class="p-2.5 font-bold ${parseFloat(c.diferencia_total || 0) === 0 ? 'text-emerald-700' : 'text-red-700'}">$${parseFloat(c.diferencia_total || 0).toFixed(2)}</td>
                                             <td class="p-2.5 text-slate-600">${c.observaciones || 'Sin observaciones'}</td>
                                         </tr>
                                     `).join('')}
@@ -1904,7 +1904,7 @@
             const diffEl = document.getElementById('man-diferencia');
             if (diffEl) {
                 diffEl.innerText = `${diffTotal >= 0 ? '+' : ''}$${diffTotal.toFixed(2)}`;
-                diffEl.className = Math.abs(diffTotal) < 0.005 ? 'font-bold text-emerald-700' : 'font-bold text-rose-700';
+                diffEl.className = Math.abs(diffTotal) < 0.005 ? 'font-bold text-emerald-700' : 'font-bold text-red-700';
             }
             if (document.getElementById('man-detalle-diferencias')) {
                 document.getElementById('man-detalle-diferencias').innerText =
@@ -2104,7 +2104,7 @@
                         <p class="font-bold text-slate-900">${idx + 1}. ${p.nombre || p.nombre_producto}</p>
                         <p class="text-xs text-slate-500">Cantidad: ${p.cantidad} | Precio Unitario: $${p.precio}</p>
                     </div>
-                    <span class="font-semibold text-indigo-600">$${p.precio * p.cantidad}</span>
+                    <span class="font-semibold text-blue-900">$${p.precio * p.cantidad}</span>
                 </div>
             `).join('') : '<p class="text-slate-500">Sin productos</p>';
 
@@ -2129,7 +2129,7 @@
 
             document.getElementById('modal-orden-contenido').innerHTML = `
                 <div class="space-y-3">
-                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-xs space-y-1">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
                         <p><strong>Estatus Actual:</strong> <span class="font-bold uppercase">${orden.estatus || 'Pendiente'}</span></p>
                         <p><strong>Fecha y Hora:</strong> ${orden.created_at ? new Date(orden.created_at).toLocaleString() : 'Reciente'}</p>
                         <p><strong>Comercio Afiliado:</strong> ${orden.comercio_email || orden.dueno_email || 'polar'}</p>
@@ -2147,7 +2147,7 @@
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
                         <span class="font-bold text-slate-900">Total del Pedido:</span>
-                        <span class="text-xl font-extrabold text-emerald-600">$${orden.total}</span>
+                        <span class="text-xl font-extrabold text-emerald-700">$${orden.total}</span>
                     </div>
                 </div>
             `;
