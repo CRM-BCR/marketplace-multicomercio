@@ -352,39 +352,43 @@
                     imagen_url: p.imagen_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3'
                 }));
 
-                grid.innerHTML = catalogoPublicoCache.map(productoLimpio => {
-                    const cantidadActual = obtenerCantidadEnCarrito(productoLimpio.id);
-                    return `
-                        <div class="bg-slate-900/85 backdrop-blur border border-slate-800 rounded-2xl overflow-hidden shadow-lg hover:border-blue-500/50 transition flex flex-col justify-between">
-                            <div>
-                                <div style="width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; background-color: #020617; border-bottom: 1px solid #1e293b;">
-                                    <img src="${productoLimpio.imagen_url}" alt="${productoLimpio.nombre}" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; flex-shrink: 0;">
-                                    <span style="position: absolute; top: 12px; left: 12px;" class="text-xs font-semibold px-3 py-1 bg-slate-950/90 text-blue-300 rounded-full border border-slate-700/80 shadow">${productoLimpio.comercio_email}</span>
-                                </div>
-                                <div class="p-5">
-                                    <h3 class="font-bold text-lg text-white">${productoLimpio.nombre}</h3>
-                                    <p class="text-slate-400 text-sm mt-1">${productoLimpio.descripcion || 'Sin descripción'}</p>
-                                    <p class="text-emerald-400 font-extrabold text-2xl mt-4">$${productoLimpio.precio}</p>
-                                    <p class="text-xs text-slate-400 mt-1">Stock disponible: ${productoLimpio.stock}</p>
-                                </div>
-                            </div>
-                            <div class="p-5 pt-0">
-                                <div class="flex items-center justify-between bg-slate-950 border border-slate-700/90 rounded-xl p-1.5 shadow-inner">
-                                    <button type="button" onclick="restarProductoDelCarrito('${productoLimpio.id}')" aria-label="Restar cantidad" class="w-11 h-10 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-rose-700 text-white font-extrabold text-lg transition active:scale-95">
-                                        &minus;
-                                    </button>
-                                    <div class="text-center px-2 select-none">
-                                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">En carrito</span>
-                                        <span id="qty-prod-${productoLimpio.id}" class="text-base font-extrabold text-white">${cantidadActual}</span>
-                                    </div>
-                                    <button type="button" onclick="sumarProductoAlCarrito('${productoLimpio.id}')" aria-label="Sumar cantidad" class="w-11 h-10 flex items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-lg transition active:scale-95">
-                                        +
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+            grid.innerHTML = catalogoPublicoCache.map(productoLimpio => {
+    const cantidadActual = obtenerCantidadEnCarrito(productoLimpio.id);
+    return `
+        <div class="bg-slate-900/85 backdrop-blur border border-slate-800 rounded-2xl overflow-hidden shadow-lg hover:border-blue-500/50 transition flex flex-col justify-between">
+            <div>
+                <div style="position: relative; width: 100%; height: 240px; overflow: hidden; background-color: #020617; border-bottom: 1px solid #1e293b;">
+                    <img 
+                        src="${productoLimpio.imagen_url}" 
+                        alt="${productoLimpio.nombre}" 
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: center;"
+                    >
+                    <span style="position: absolute; top: 12px; left: 12px; z-index: 10;" class="text-xs font-semibold px-3 py-1 bg-slate-950/90 text-blue-300 rounded-full border border-slate-700/80 shadow">${productoLimpio.comercio_email}</span>
+                </div>
+                <div class="p-5">
+                    <h3 class="font-bold text-lg text-white">${productoLimpio.nombre}</h3>
+                    <p class="text-slate-400 text-sm mt-1">${productoLimpio.descripcion || 'Sin descripción'}</p>
+                    <p class="text-emerald-400 font-extrabold text-2xl mt-4">$${productoLimpio.precio}</p>
+                    <p class="text-xs text-slate-400 mt-1">Stock disponible: ${productoLimpio.stock}</p>
+                </div>
+            </div>
+            <div class="p-5 pt-0">
+                <div class="flex items-center justify-between bg-slate-950 border border-slate-700/90 rounded-xl p-1.5 shadow-inner">
+                    <button type="button" onclick="restarProductoDelCarrito('${productoLimpio.id}')" aria-label="Restar cantidad" class="w-11 h-10 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-rose-700 text-white font-extrabold text-lg transition active:scale-95">
+                        &minus;
+                    </button>
+                    <div class="text-center px-2 select-none">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">En carrito</span>
+                        <span id="qty-prod-${productoLimpio.id}" class="text-base font-extrabold text-white">${cantidadActual}</span>
+                    </div>
+                    <button type="button" onclick="sumarProductoAlCarrito('${productoLimpio.id}')" aria-label="Sumar cantidad" class="w-11 h-10 flex items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-lg transition active:scale-95">
+                        +
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}).join('');
             } catch (err) {
                 console.error(err);
             }
