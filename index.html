@@ -945,15 +945,16 @@
                 reader.onload = async function(uploadEvent) {
                     const imagenBase64 = uploadEvent.target.result;
 
-                    const payloadProducto = {
-                        comercio_email: comercio_email,
-                        nombre: nombre,
-                        nombre_producto: nombre,
-                        precio: precio,
-                        stock: stock,
-                        imagen_url: imagenBase64,
-                        descripcion: descripcion
-                    };
+                   const payloadProducto = {
+    comercio_email: comercio_email,
+    dueno_email: comercio_email, // o: usuarioActual?.email || comercio_email
+    nombre: nombre,
+    nombre_producto: nombre,
+    precio: precio,
+    stock: stock,
+    imagen_url: imagenBase64,
+    descripcion: descripcion
+};
 
                     const { error } = await supabaseClient.from('productos_marketplace').insert([payloadProducto]);
                     if (error) {
