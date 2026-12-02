@@ -146,6 +146,11 @@
                     <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Teléfono / WhatsApp</label>
                     <input type="text" id="modal-telefono" placeholder="ej. 04121234567" class="w-full bg-slate-950 text-white border border-slate-700 p-2.5 rounded-xl text-sm">
                 </div>
+                <div id="grupo-password">
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Contraseña temporal</label>
+                    <input type="password" id="modal-password" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full bg-slate-950 text-white border border-slate-700 p-2.5 rounded-xl text-sm">
+                    <p class="text-[11px] text-slate-500 mt-1">La persona entrará con su correo y esta contraseña. Compártesela por un medio seguro.</p>
+                </div>
                 <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-semibold hover:bg-blue-500 transition">Guardar</button>
             </form>
         </div>
@@ -224,6 +229,44 @@
         let cacheCatalogoDueno = [];
         let ordenEnCierrePago = null;
         let cacheCierreActual = null;
+        let ordenesCache = {};
+        let usuariosCache = {};
+
+        // Escapa texto antes de insertarlo en HTML (evita inyección de código desde datos de la base)
+        function esc(valor) {
+            return String(valor ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function guardarOrdenesEnCache(lista) {
+            (lista || []).forEach(o => { if (o && o.id) ordenesCache[o.id] = o; });
+        }
+
+        function verDetalleOrdenId(id) { if (ordenesCache[id]) verDetalleOrdenModal(ordenesCache[id]); }
+        function descargarPDFOrdenId(id) { if (ordenesCache[id]) descargarPDFOrden(ordenesCache[id]); }
+        function abrirModalFormaPagoId(id) { if (ordenesCache[id]) abrirModalFormaPago(ordenesCache[id]); }
+        function abrirEditarUsuarioId(id) {
+            const u = usuariosCache[id];
+            if (!u) return;
+            abrirModalEditarUsuario(u.id, u.nombre || '', u.email || '', u.telefono && u.telefono !== 'N/A' ? u.telefono : '', u.comercio_email || u.dueno_email || 'polar', u.rol || 'Vendedor');
+        }
+
+        async function mensajeErrorFuncion(error) {
+            try {
+                const j = await error.context.json();
+                return j.error || error.message;
+            } catch (_) {
+                return error.message;
+            }
+        }
+
+        function esAdminSesion() {
+            return !!(datosSesionRol && (datosSesionRol.rol || '').toLowerCase().includes('admin'));
+        }
 
         // --- ESTADO JARVIS (PRUEBA 4) ---
         const jarvisEstado = {
@@ -253,33 +296,28 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session) {
                 usuarioActual = session.user;
-                await determinarRolYDireccionar(usuarioActual.email);
+                await determinarRolYDireccionar();
             }
         }
 
-        async function determinarRolYDireccionar(email) {
-            const emailLimpio = email.toLowerCase().trim();
+        // El rol lo decide la base de datos (función mi_perfil), no el navegador.
+        async function determinarRolYDireccionar() {
+            const { data: perfil, error } = await supabaseClient.rpc('mi_perfil');
 
-            if (emailLimpio === 'elio.ravelo19@gmail.com') {
-                datosSesionRol = { nombre: 'Elio', rol: 'Administrador', comercio_email: 'Global', email: emailLimpio };
-                actualizarNavAuth();
-                renderizarPanelAdmin();
-                await jarvisSaludarYPreguntar(true);
+            if (error || !perfil || !perfil.rol) {
+                alert('Tu cuenta no tiene un rol asignado en el sistema. Contacta al administrador.');
+                await supabaseClient.auth.signOut();
+                usuarioActual = null;
+                datosSesionRol = null;
+                location.reload();
                 return;
             }
 
-            const { data } = await supabaseClient.from('vendedores_comercio').select('*').ilike('email', emailLimpio).maybeSingle();
-
-            if (data) {
-                datosSesionRol = data;
-            } else {
-                if (emailLimpio.startsWith('negocio.') || emailLimpio.includes('antonio')) {
-                    datosSesionRol = { nombre: 'Antonio', rol: 'Dueño de Negocio', comercio_email: 'polar', email: emailLimpio, activo: true };
-                } else {
-                    datosSesionRol = { nombre: 'Vendedor', rol: 'Vendedor', comercio_email: 'polar', email: emailLimpio, activo: true };
-                }
+            if ((perfil.rol || '') === 'Administrador' && (!perfil.nombre || perfil.nombre === 'Administrador')) {
+                perfil.nombre = '';
             }
 
+            datosSesionRol = perfil;
             actualizarNavAuth();
             direccionarPanelSegunRol();
             await jarvisSaludarYPreguntar(true);
@@ -289,7 +327,8 @@
             const container = document.getElementById('auth-nav-container');
             if (usuarioActual) {
                 container.innerHTML = `
-                    <span class="text-sm mr-2 font-medium text-slate-300">${usuarioActual.email} (${datosSesionRol.rol})</span>
+                    <span class="text-sm mr-2 font-medium text-slate-300">${esc(usuarioActual.email)} (${esc(datosSesionRol.rol)})</span>
+                    <button onclick="cambiarMiClave()" class="bg-slate-800 text-slate-100 border border-slate-700 px-3 py-1 rounded-lg text-sm hover:bg-slate-700 transition mr-1">Cambiar clave</button>
                     <button onclick="cerrarSesion()" class="bg-rose-700 text-white px-3 py-1 rounded-lg text-sm hover:bg-rose-600 transition shadow-sm">Salir</button>
                 `;
             }
@@ -302,15 +341,34 @@
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
+            const boton = e.target.querySelector('button[type="submit"]');
+            if (boton) { boton.disabled = true; boton.classList.add('opacity-60'); }
 
             const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-            if (error) {
-                usuarioActual = { email: email };
-            } else {
-                usuarioActual = data.user;
+
+            if (boton) { boton.disabled = false; boton.classList.remove('opacity-60'); }
+
+            if (error || !data || !data.user) {
+                alert('Correo o contraseña incorrectos.');
+                document.getElementById('login-password').value = '';
+                return;
             }
+
+            usuarioActual = data.user;
+            document.getElementById('login-password').value = '';
             cerrarModalAuth();
-            await determinarRolYDireccionar(usuarioActual.email);
+            await determinarRolYDireccionar();
+        }
+
+        async function cambiarMiClave() {
+            const nueva = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');
+            if (!nueva) return;
+            if (nueva.length < 8) {
+                alert('La contraseña debe tener al menos 8 caracteres.');
+                return;
+            }
+            const { error } = await supabaseClient.auth.updateUser({ password: nueva });
+            alert(error ? 'No se pudo cambiar la contraseña: ' + error.message : 'Contraseña actualizada correctamente.');
         }
 
         async function cerrarSesion() {
@@ -430,15 +488,15 @@
             <div>
                 <div style="position: relative; width: 100%; height: 240px; overflow: hidden; background-color: #020617; border-bottom: 1px solid #1e293b;">
                     <img 
-                        src="${productoLimpio.imagen_url}" 
-                        alt="${productoLimpio.nombre}" 
+                        src="${esc(productoLimpio.imagen_url)}" 
+                        alt="${esc(productoLimpio.nombre)}" 
                         style="width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block;"
                     >
-                    <span style="position: absolute; top: 12px; left: 12px; z-index: 10;" class="text-xs font-semibold px-3 py-1 bg-slate-950/90 text-blue-300 rounded-full border border-slate-700/80 shadow">${productoLimpio.comercio_email}</span>
+                    <span style="position: absolute; top: 12px; left: 12px; z-index: 10;" class="text-xs font-semibold px-3 py-1 bg-slate-950/90 text-blue-300 rounded-full border border-slate-700/80 shadow">${esc(productoLimpio.comercio_email)}</span>
                 </div>
                 <div class="p-5">
-                    <h3 class="font-bold text-lg text-white">${productoLimpio.nombre}</h3>
-                    <p class="text-slate-400 text-sm mt-1">${productoLimpio.descripcion || 'Sin descripción'}</p>
+                    <h3 class="font-bold text-lg text-white">${esc(productoLimpio.nombre)}</h3>
+                    <p class="text-slate-400 text-sm mt-1">${esc(productoLimpio.descripcion || 'Sin descripción')}</p>
                     <p class="text-emerald-400 font-extrabold text-2xl mt-4">$${productoLimpio.precio}</p>
                     <p class="text-xs text-slate-400 mt-1">Stock disponible: ${productoLimpio.stock}</p>
                 </div>
@@ -474,7 +532,7 @@
             main.innerHTML = `
                 <h2 class="text-2xl font-bold mb-6 text-white">Finalizar Pedido</h2>
                 <div class="bg-slate-900/90 p-6 rounded-2xl shadow-lg border border-slate-800 max-w-xl mx-auto space-y-4">
-                    ${carrito.map(i => `<div class="flex justify-between border-b border-slate-800 py-3 text-sm text-slate-200"><span>${i.nombre} (x${i.cantidad})</span><span class="font-semibold text-emerald-400">$${i.precio * i.cantidad}</span></div>`).join('')}
+                    ${carrito.map(i => `<div class="flex justify-between border-b border-slate-800 py-3 text-sm text-slate-200"><span>${esc(i.nombre)} (x${i.cantidad})</span><span class="font-semibold text-emerald-400">$${i.precio * i.cantidad}</span></div>`).join('')}
                     <div class="pt-4 space-y-4">
                         <input type="text" id="cliente-nombre" placeholder="Tu Nombre Completo" class="w-full bg-slate-950 text-white border border-slate-700 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         <input type="text" id="cliente-telefono" placeholder="Número de Teléfono (ej. 04121234567)" class="w-full bg-slate-950 text-white border border-slate-700 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
@@ -486,7 +544,7 @@
                             <input type="checkbox" id="terminos-check" class="rounded border-slate-600 bg-slate-950 text-blue-600 focus:ring-blue-500">
                             <label for="terminos-check">Acepto los Términos y Condiciones obligatorios.</label>
                         </div>
-                        <button onclick="enviarPedidoMarketplace()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-500 transition shadow-sm">Confirmar y Enviar Pedido vía WhatsApp</button>
+                        <button id="btn-enviar-pedido" onclick="enviarPedidoMarketplace()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-500 transition shadow-sm">Confirmar y Enviar Pedido vía WhatsApp</button>
                     </div>
                 </div>
             `;
@@ -506,60 +564,30 @@
                 return;
             }
 
-            const comercioEmail = carrito[0].comercio_email || 'polar';
+            const boton = document.getElementById('btn-enviar-pedido');
+            if (boton) { boton.disabled = true; boton.classList.add('opacity-60'); }
 
-            const { data: vendedores } = await supabaseClient
-                .from('vendedores_comercio')
-                .select('*')
-                .eq('comercio_email', comercioEmail)
-                .eq('rol', 'Vendedor')
-                .eq('activo', true);
+            // El servidor valida precios y stock, descuenta el inventario y asigna el vendedor.
+            const items = carrito.map(i => ({ id: i.id, cantidad: i.cantidad }));
+            const { data, error: errorPedido } = await supabaseClient.rpc('crear_pedido', {
+                p_nombre: nombre,
+                p_telefono: telefono,
+                p_items: items
+            });
 
-            let vendedorAsignado = null;
-            if (vendedores && vendedores.length > 0) {
-                const indice = Math.floor(Math.random() * vendedores.length);
-                vendedorAsignado = vendedores[indice];
-            }
-
-            const numeroOrden = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-            const totalPedido = carrito.reduce((acc, i) => acc + (i.precio * i.cantidad), 0);
-            const vendedorEmailStr = vendedorAsignado ? vendedorAsignado.email : 'Sin asignar';
-
-            const datosPedido = {
-                numero_orden: numeroOrden,
-                comercio_email: comercioEmail,
-                cliente_nombre: nombre,
-                cliente_telefono: telefono,
-                vendedor_email: vendedorEmailStr,
-                productos: carrito,
-                total: totalPedido,
-                estatus: 'Pendiente',
-                terminos_aceptados: true
-            };
-
-            const { error: errorPedido } = await supabaseClient.from('pedidos_marketplace').insert([datosPedido]);
-            if (errorPedido) {
-                alert('Error al registrar el pedido: ' + errorPedido.message);
+            if (errorPedido || !data) {
+                if (boton) { boton.disabled = false; boton.classList.remove('opacity-60'); }
+                alert('No se pudo registrar el pedido: ' + (errorPedido ? errorPedido.message : 'respuesta vacía'));
                 return;
             }
 
-            for (const item of carrito) {
-                const { data: prodActual } = await supabaseClient.from('productos_marketplace').select('stock').eq('id', item.id).maybeSingle();
-                const stockActual = prodActual && prodActual.stock !== undefined ? prodActual.stock : (item.stock || 0);
-                const nuevoStock = Math.max(0, stockActual - item.cantidad);
-
-                await supabaseClient
-                    .from('productos_marketplace')
-                    .update({ stock: nuevoStock })
-                    .eq('id', item.id);
-            }
-
+            const numeroOrden = data.numero_orden;
             const textoMensaje = `Hola, te escribo para concretar mi orden N° ${numeroOrden}.`;
 
             carrito = [];
             actualizarContadorCarritoHeader();
 
-            let telVendedor = vendedorAsignado && vendedorAsignado.telefono ? vendedorAsignado.telefono.replace(/\D/g, '') : '';
+            let telVendedor = data.vendedor_telefono ? String(data.vendedor_telefono).replace(/\D/g, '') : '';
             if (telVendedor.startsWith('0')) {
                 telVendedor = '58' + telVendedor.substring(1);
             }
@@ -569,17 +597,14 @@
             if (telVendedor) {
                 window.location.href = `https://wa.me/${telVendedor}?text=${mensajeWhatsApp}`;
             } else {
-                alert(`Pedido ${numeroOrden} registrado con éxito (Stock descontado). Sin vendedor activo para asignar automáticamente.`);
+                alert(`Pedido ${numeroOrden} registrado con éxito. Sin vendedor activo para asignar automáticamente.`);
                 verTiendaPublica();
             }
         }
 
         function direccionarPanelSegunRol() {
-            const rolActual = datosSesionRol.rol ? datosSesionRol.rol.toLowerCase() : '';
-            if (rolActual.includes('admin') || usuarioActual.email === 'elio.ravelo19@gmail.com') {
+            if (esAdminSesion()) {
                 renderizarPanelAdmin();
-            } else if (rolActual.includes('dueño') || rolActual.includes('dueno') || usuarioActual.email.includes('antonio')) {
-                renderizarPanelDueno(datosSesionRol);
             } else {
                 renderizarPanelDueno(datosSesionRol);
             }
@@ -771,8 +796,8 @@
                                 const pNombre = p.nombre || p.nombre_producto;
                                 return `
                                     <tr class="border-b border-slate-800/70">
-                                        <td class="p-3 font-bold text-white">${pNombre}</td>
-                                        <td class="p-3 text-blue-300">${cEmail}</td>
+                                        <td class="p-3 font-bold text-white">${esc(pNombre)}</td>
+                                        <td class="p-3 text-blue-300">${esc(cEmail)}</td>
                                         <td class="p-3 text-emerald-400 font-semibold">$${p.precio}</td>
                                         <td class="p-3 text-slate-200">${p.stock}</td>
                                         <td class="p-3">
@@ -807,10 +832,7 @@
                 const container = document.getElementById('tabla-usuarios-sistema');
                 if (!container) return;
 
-                const listaUsuarios = [
-                    { id: 'admin-1', nombre: 'Elio Ravelo (Admin)', email: 'elio.ravelo19@gmail.com', rol: 'Administrador', comercio_email: 'Global', telefono: 'N/A', activo: true },
-                    { id: 'dueño-1', nombre: 'Dueño Antonio', email: 'antonio.01@gmail.com', rol: 'Dueño de Negocio', comercio_email: 'polar', telefono: 'N/A', activo: true }
-                ];
+                const listaUsuarios = [];
 
                 if (vendedores) {
                     vendedores.forEach(v => {
@@ -820,6 +842,13 @@
                         });
                     });
                 }
+
+                // El administrador principal puede no estar en la tabla: se muestra como fila fija.
+                const miCorreo = ((usuarioActual && usuarioActual.email) || '').toLowerCase();
+                if (!listaUsuarios.some(u => (u.email || '').toLowerCase() === miCorreo)) {
+                    listaUsuarios.unshift({ id: 'admin-1', nombre: 'Administrador principal', email: miCorreo, rol: 'Administrador', comercio_email: 'Global', telefono: 'N/A', activo: true });
+                }
+                listaUsuarios.forEach(u => { usuariosCache[u.id] = u; });
 
                 document.getElementById('count-admin').innerText = listaUsuarios.filter(u => u.rol === 'Administrador').length;
                 document.getElementById('count-duenos').innerText = listaUsuarios.filter(u => u.rol === 'Dueño de Negocio').length;
@@ -841,15 +870,15 @@
                         <tbody>
                             ${listaUsuarios.map(u => `
                                 <tr class="border-b border-slate-800/70">
-                                    <td class="p-3 font-bold text-white">${u.nombre}</td>
-                                    <td class="p-3 text-slate-300">${u.email}</td>
-                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.rol === 'Administrador' ? 'bg-blue-950 text-blue-300 border border-blue-800' : u.rol === 'Dueño de Negocio' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-300'}">${u.rol}</span></td>
-                                    <td class="p-3 text-slate-400">${u.comercio_email}</td>
-                                    <td class="p-3 text-slate-300">${u.telefono || 'N/A'}</td>
+                                    <td class="p-3 font-bold text-white">${esc(u.nombre)}</td>
+                                    <td class="p-3 text-slate-300">${esc(u.email)}</td>
+                                    <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.rol === 'Administrador' ? 'bg-blue-950 text-blue-300 border border-blue-800' : u.rol === 'Dueño de Negocio' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-300'}">${esc(u.rol)}</span></td>
+                                    <td class="p-3 text-slate-400">${esc(u.comercio_email)}</td>
+                                    <td class="p-3 text-slate-300">${esc(u.telefono || 'N/A')}</td>
                                     <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${u.activo ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
                                     <td class="p-3 space-x-2">
-                                        ${u.id !== 'admin-1' && u.id !== 'dueño-1' ? `
-                                            <button onclick="abrirModalEditarUsuario('${u.id}', '${u.nombre}', '${u.email}', '${u.telefono || ''}', '${u.comercio_email}', '${u.rol}')" class="text-blue-400 hover:underline font-semibold text-xs">Modificar</button>
+                                        ${u.id !== 'admin-1' ? `
+                                            <button onclick="abrirEditarUsuarioId('${u.id}')" class="text-blue-400 hover:underline font-semibold text-xs">Modificar</button>
                                             <button onclick="eliminarUsuarioSistema('${u.id}')" class="text-rose-400 hover:underline font-semibold text-xs">Eliminar</button>
                                         ` : `<span class="text-xs text-slate-500">Sistema Fijo</span>`}
                                     </td>
@@ -901,7 +930,12 @@
 
             document.getElementById('modal-nombre').value = '';
             document.getElementById('modal-email').value = '';
+            document.getElementById('modal-email').readOnly = false;
+            document.getElementById('modal-email').classList.remove('opacity-70', 'cursor-not-allowed');
             document.getElementById('modal-telefono').value = '';
+            document.getElementById('modal-password').value = '';
+            document.getElementById('modal-password').required = true;
+            document.getElementById('grupo-password').style.display = 'block';
 
             onCambioRolModal();
             document.getElementById('modal-usuario-crm').classList.remove('hidden');
@@ -929,7 +963,13 @@
 
             document.getElementById('modal-nombre').value = nombre;
             document.getElementById('modal-email').value = email;
+            // El correo es el usuario de acceso: no se cambia al editar.
+            document.getElementById('modal-email').readOnly = true;
+            document.getElementById('modal-email').classList.add('opacity-70', 'cursor-not-allowed');
             document.getElementById('modal-telefono').value = telefono || '';
+            document.getElementById('modal-password').value = '';
+            document.getElementById('modal-password').required = false;
+            document.getElementById('grupo-password').style.display = 'none';
 
             onCambioRolModal();
             document.getElementById('modal-usuario-crm').classList.remove('hidden');
@@ -942,43 +982,47 @@
         async function guardarUsuarioModal(e) {
             e.preventDefault();
             const id = document.getElementById('usuario-edit-id').value;
-            const rol = (datosSesionRol && datosSesionRol.rol === 'Dueño de Negocio') ? 'Vendedor' : document.getElementById('modal-rol').value;
+            const esDueno = !!(datosSesionRol && datosSesionRol.rol === 'Dueño de Negocio');
+            const rol = esDueno ? 'Vendedor' : document.getElementById('modal-rol').value;
             const comercio_email = document.getElementById('modal-comercio').value.trim();
-            const duenoActual = (datosSesionRol && datosSesionRol.email)
-                ? datosSesionRol.email.trim()
-                : ((usuarioActual && usuarioActual.email) ? usuarioActual.email.trim() : comercio_email);
             const nombre = document.getElementById('modal-nombre').value.trim();
-            const email = document.getElementById('modal-email').value.trim();
+            const email = document.getElementById('modal-email').value.trim().toLowerCase();
             const telefono = document.getElementById('modal-telefono').value.trim() || 'N/A';
+            const boton = e.target.querySelector('button[type="submit"]');
+            if (boton) { boton.disabled = true; boton.classList.add('opacity-60'); }
 
-            const datosUsuario = {
-                comercio_email: comercio_email,
-                dueno_email: duenoActual,
-                nombre: nombre,
-                email: email,
-                telefono: telefono,
-                rol: rol,
-                activo: true
-            };
-
-            if (id) {
-                const { error } = await supabaseClient.from('vendedores_comercio').update(datosUsuario).eq('id', id);
-                if (error) {
-                    alert('Error al actualizar: ' + error.message);
+            try {
+                if (id) {
+                    const datosUsuario = { comercio_email: comercio_email, nombre: nombre, telefono: telefono, rol: rol };
+                    const { error } = await supabaseClient.from('vendedores_comercio').update(datosUsuario).eq('id', id);
+                    if (error) {
+                        alert('Error al actualizar: ' + error.message);
+                    } else {
+                        alert('¡Usuario actualizado con éxito!');
+                        cerrarModalUsuario();
+                        refrescarPanelActual();
+                    }
                 } else {
-                    alert('¡Usuario actualizado con éxito!');
-                    cerrarModalUsuario();
-                    refrescarPanelActual();
+                    const password = document.getElementById('modal-password').value;
+                    if (password.length < 8) {
+                        alert('La contraseña temporal debe tener al menos 8 caracteres.');
+                        return;
+                    }
+                    const { data, error } = await supabaseClient.functions.invoke('crear-usuario', {
+                        body: { email, password, nombre, telefono, rol, comercio_email }
+                    });
+                    if (error) {
+                        alert('Error al registrar usuario: ' + await mensajeErrorFuncion(error));
+                    } else if (data && data.error) {
+                        alert('Error al registrar usuario: ' + data.error);
+                    } else {
+                        alert('¡Nuevo usuario registrado con éxito! Compártele su correo y su contraseña temporal por un medio seguro.');
+                        cerrarModalUsuario();
+                        refrescarPanelActual();
+                    }
                 }
-            } else {
-                const { error } = await supabaseClient.from('vendedores_comercio').insert([datosUsuario]);
-                if (error) {
-                    alert('Error al registrar usuario: ' + error.message);
-                } else {
-                    alert('¡Nuevo usuario registrado con éxito!');
-                    cerrarModalUsuario();
-                    refrescarPanelActual();
-                }
+            } finally {
+                if (boton) { boton.disabled = false; boton.classList.remove('opacity-60'); }
             }
         }
 
@@ -995,7 +1039,7 @@
         }
 
         function refrescarPanelActual() {
-            if (datosSesionRol.rol === 'Administrador' || usuarioActual.email === 'elio.ravelo19@gmail.com') {
+            if (esAdminSesion()) {
                 cambiarTabAdmin('usuarios');
             } else {
                 cambiarTabDueno('estadisticas');
@@ -1012,6 +1056,10 @@
             const fileInput = document.getElementById('adm-imagen-file');
 
             if (fileInput.files && fileInput.files[0]) {
+                if (fileInput.files[0].size > 1024 * 1024) {
+                    alert('La imagen no puede pesar más de 1 MB. Reduce su tamaño e inténtalo de nuevo.');
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = async function(uploadEvent) {
                     const imagenBase64 = uploadEvent.target.result;
@@ -1059,14 +1107,17 @@
         }
 
         async function eliminarTodasLasOrdenes() {
-            if (confirm('¿Eliminar TODAS las órdenes del sistema?')) {
+            const alcance = esAdminSesion() ? 'del sistema' : 'de tu comercio';
+            if (confirm(`¿Eliminar TODAS las órdenes ${alcance}? Esta acción no se puede deshacer.`)) {
                 const { data: todas } = await supabaseClient.from('pedidos_marketplace').select('id');
                 if (todas && todas.length > 0) {
-                    for (const o of todas) {
-                        await supabaseClient.from('pedidos_marketplace').delete().eq('id', o.id);
+                    const { error } = await supabaseClient.from('pedidos_marketplace').delete().in('id', todas.map(o => o.id));
+                    if (error) {
+                        alert('Error al eliminar órdenes: ' + error.message);
+                        return;
                     }
                     alert('Todas las órdenes han sido eliminadas.');
-                    if (datosSesionRol.rol === 'Administrador') {
+                    if (esAdminSesion()) {
                         cargarAuditoriaAdmin();
                     } else {
                         cargarEstadisticasDueno();
@@ -1090,9 +1141,10 @@
                 if (comercioFiltro) query = query.eq('comercio_email', comercioFiltro);
 
                 const { data, error } = await query;
+                guardarOrdenesEnCache(data);
 
                 if (error) {
-                    container.innerHTML = `<p class="text-rose-400 py-4">Error al cargar auditoría: ${error.message}</p>`;
+                    container.innerHTML = `<p class="text-rose-400 py-4">Error al cargar auditoría: ${esc(error.message)}</p>`;
                     return;
                 }
 
@@ -1135,15 +1187,15 @@
                                 const vendedorOrden = o.vendedor_email || 'Sin asignar';
                                 return `
                                     <tr class="border-b border-slate-800/70">
-                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-400 hover:underline">${numOrden}</button></td>
-                                        <td class="p-3 text-slate-300">${o.comercio_email || o.dueno_email || 'polar'}</td>
-                                        <td class="p-3 text-slate-200">${o.cliente_nombre || 'N/A'}</td>
-                                        <td class="p-3 text-slate-300">${o.cliente_telefono || 'N/A'}</td>
-                                        <td class="p-3 text-slate-300">${vendedorOrden}</td>
+                                        <td class="p-3 font-bold"><button onclick="verDetalleOrdenId('${o.id}')" class="text-blue-400 hover:underline">${esc(numOrden)}</button></td>
+                                        <td class="p-3 text-slate-300">${esc(o.comercio_email || o.dueno_email || 'polar')}</td>
+                                        <td class="p-3 text-slate-200">${esc(o.cliente_nombre || 'N/A')}</td>
+                                        <td class="p-3 text-slate-300">${esc(o.cliente_telefono || 'N/A')}</td>
+                                        <td class="p-3 text-slate-300">${esc(vendedorOrden)}</td>
                                         <td class="p-3 font-semibold text-emerald-400">$${o.total || 0}</td>
-                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${estatusOrden === 'Concretado' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : estatusOrden === 'No Concretado' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-slate-800 text-slate-300'}">${estatusOrden}</span></td>
+                                        <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${estatusOrden === 'Concretado' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : estatusOrden === 'No Concretado' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-slate-800 text-slate-300'}">${esc(estatusOrden)}</span></td>
                                         <td class="p-3 space-x-2">
-                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-blue-600">PDF T&C</button>
+                                            <button onclick="descargarPDFOrdenId('${o.id}')" class="bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-blue-600">PDF T&C</button>
                                             <button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-rose-600">Eliminar</button>
                                         </td>
                                     </tr>
@@ -1183,7 +1235,7 @@
             main.innerHTML = `
                 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 class="text-2xl font-bold text-white">${esVendedor ? 'Panel de Vendedor' : 'Panel Dueño de Negocio'} (${comercioId})</h2>
+                        <h2 class="text-2xl font-bold text-white">${esVendedor ? 'Panel de Vendedor' : 'Panel Dueño de Negocio'} (${esc(comercioId)})</h2>
                         <p class="text-slate-400 text-sm">${esVendedor ? 'Gestión de tus pedidos asignados y disponibilidad' : 'Administración de vendedores, stock, ventas y cierre de caja'}</p>
                     </div>
                     ${esVendedor ? `
@@ -1210,13 +1262,7 @@
 
         async function toggleEstadoPropioVendedor() {
             const nuevoEstado = !(datosSesionRol && datosSesionRol.activo !== false);
-            let query = supabaseClient.from('vendedores_comercio').update({ activo: nuevoEstado });
-            if (datosSesionRol && datosSesionRol.id) {
-                query = query.eq('id', datosSesionRol.id);
-            } else {
-                query = query.ilike('email', datosSesionRol.email);
-            }
-            const { error } = await query;
+            const { error } = await supabaseClient.rpc('set_mi_disponibilidad', { p_activo: nuevoEstado });
             if (error) {
                 alert('Error al cambiar tu disponibilidad: ' + error.message);
                 return;
@@ -1248,7 +1294,7 @@
                                 <h3 class="text-xl font-bold text-white">Gestión de Vendedores</h3>
                                 <p class="text-slate-400 text-xs">Crea, modifica, activa/inactiva o elimina los vendedores asignados a tu comercio.</p>
                             </div>
-                            <button onclick="abrirModalNuevoUsuario('${comercioId}')" class="bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:bg-blue-500 transition">+ Nuevo Vendedor</button>
+                            <button onclick="abrirModalNuevoUsuario()" class="bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:bg-blue-500 transition">+ Nuevo Vendedor</button>
                         </div>
                         <div id="lista-vendedores-dueno-container" class="overflow-x-auto"><p class="text-slate-400">Cargando vendedores...</p></div>
                     </div>
@@ -1439,6 +1485,8 @@
                     return (c === comercioId || c.includes(comercioId)) && (v.rol || '').toLowerCase() === 'vendedor';
                 }) : [];
 
+                misVendedores.forEach(v => { usuariosCache[v.id] = v; });
+
                 if (misVendedores.length === 0) {
                     container.innerHTML = `<p class="text-slate-400 py-4">No tienes vendedores registrados todavía. Haz clic en "+ Nuevo Vendedor" para agregar uno.</p>`;
                     return;
@@ -1458,13 +1506,13 @@
                         <tbody>
                             ${misVendedores.map(v => `
                                 <tr class="border-b border-slate-800/70">
-                                    <td class="p-3 font-bold text-white">${v.nombre}</td>
-                                    <td class="p-3 text-slate-300">${v.email}</td>
-                                    <td class="p-3 text-slate-300">${v.telefono || 'N/A'}</td>
+                                    <td class="p-3 font-bold text-white">${esc(v.nombre)}</td>
+                                    <td class="p-3 text-slate-300">${esc(v.email)}</td>
+                                    <td class="p-3 text-slate-300">${esc(v.telefono || 'N/A')}</td>
                                     <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${v.activo ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'}">${v.activo ? 'Activo' : 'Inactivo'}</span></td>
                                     <td class="p-3 space-x-2">
                                         <button onclick="toggleEstadoVendedorDueno('${v.id}', ${!v.activo})" class="text-blue-400 hover:underline font-semibold text-xs">${v.activo ? 'Inactivar' : 'Activar'}</button>
-                                        <button onclick="abrirModalEditarUsuario('${v.id}', '${v.nombre}', '${v.email}', '${v.telefono || ''}', '${v.comercio_email || v.dueno_email || 'polar'}', 'Vendedor')" class="text-slate-300 hover:underline font-semibold text-xs">Modificar</button>
+                                        <button onclick="abrirEditarUsuarioId('${v.id}')" class="text-slate-300 hover:underline font-semibold text-xs">Modificar</button>
                                         <button onclick="eliminarUsuarioSistema('${v.id}')" class="text-rose-400 hover:underline font-semibold text-xs">Eliminar</button>
                                     </td>
                                 </tr>
@@ -1537,9 +1585,9 @@
                         return `
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border border-slate-800 bg-slate-950/80 p-4 rounded-xl gap-4">
                                 <div class="flex items-center space-x-3">
-                                    ${pImg ? `<img src="${pImg}" style="width: 48px; height: 48px; object-fit: cover; object-position: center; flex-shrink: 0;" class="rounded-lg border border-slate-700">` : ''}
+                                    ${pImg ? `<img src="${esc(pImg)}" style="width: 48px; height: 48px; object-fit: cover; object-position: center; flex-shrink: 0;" class="rounded-lg border border-slate-700">` : ''}
                                     <div>
-                                        <h4 class="font-bold text-white">${pNombre}</h4>
+                                        <h4 class="font-bold text-white">${esc(pNombre)}</h4>
                                         <p class="text-xs text-slate-400">Precio: $${p.precio} | Stock actual: <span class="font-bold text-blue-300">${p.stock}</span></p>
                                     </div>
                                 </div>
@@ -1604,9 +1652,10 @@
                 const emailVendedor = (datosSesionRol.email || '').toLowerCase().trim();
 
                 const { data: todosLosPedidos, error } = await supabaseClient.from('pedidos_marketplace').select('*');
+                guardarOrdenesEnCache(todosLosPedidos);
 
                 if (error) {
-                    container.innerHTML = `<p class="text-rose-400 py-4">Error al cargar órdenes: ${error.message}</p>`;
+                    container.innerHTML = `<p class="text-rose-400 py-4">Error al cargar órdenes: ${esc(error.message)}</p>`;
                     return;
                 }
 
@@ -1662,9 +1711,9 @@
                                 <tbody>
                                     ${ordenesSinAsignar.map(o => `
                                         <tr class="border-b border-slate-800/70">
-                                            <td class="p-2 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-400 hover:underline">${o.numero_orden}</button></td>
-                                            <td class="p-2 text-slate-200">${o.cliente_nombre}</td>
-                                            <td class="p-2 text-slate-300">${o.cliente_telefono}</td>
+                                            <td class="p-2 font-bold"><button onclick="verDetalleOrdenId('${o.id}')" class="text-blue-400 hover:underline">${esc(o.numero_orden)}</button></td>
+                                            <td class="p-2 text-slate-200">${esc(o.cliente_nombre)}</td>
+                                            <td class="p-2 text-slate-300">${esc(o.cliente_telefono)}</td>
                                             <td class="p-2 font-semibold text-emerald-400">$${o.total}</td>
                                             <td class="p-2"><button onclick="asignarVendedorOrdenModal('${o.id}')" class="bg-blue-600 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-blue-500">Asignar Vendedor</button></td>
                                         </tr>
@@ -1720,18 +1769,18 @@
 
                                 return `
                                     <tr class="border-b border-slate-800/70">
-                                        <td class="p-3 font-bold"><button onclick='verDetalleOrdenModal(${JSON.stringify(o)})' class="text-blue-400 hover:underline">${o.numero_orden}</button></td>
+                                        <td class="p-3 font-bold"><button onclick="verDetalleOrdenId('${o.id}')" class="text-blue-400 hover:underline">${esc(o.numero_orden)}</button></td>
                                         <td class="p-3 text-xs text-slate-400">${fechaCreacion}</td>
-                                        <td class="p-3 text-slate-200">${o.cliente_nombre}<br><span class="text-xs text-slate-400">${o.cliente_telefono}</span></td>
-                                        <td class="p-3 text-blue-300 font-medium">${o.vendedor_email || 'Sin asignar'}</td>
+                                        <td class="p-3 text-slate-200">${esc(o.cliente_nombre)}<br><span class="text-xs text-slate-400">${esc(o.cliente_telefono)}</span></td>
+                                        <td class="p-3 text-blue-300 font-medium">${esc(o.vendedor_email || 'Sin asignar')}</td>
                                         <td class="p-3 font-semibold text-emerald-400">$${o.total}</td>
                                         <td class="p-3"><span class="px-2.5 py-1 text-xs rounded-full ${est === 'Concretado' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : est === 'No Concretado' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-slate-800 text-slate-300'}">${est}</span></td>
                                         <td class="p-3 space-x-1">
                                             ${puedeModificarEstatus ? `
-                                                <button onclick='abrirModalFormaPago(${JSON.stringify(o)})' class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-emerald-500">Concretar</button>
+                                                <button onclick="abrirModalFormaPagoId('${o.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-emerald-500">Concretar</button>
                                                 <button onclick="cambiarEstatusOrden('${o.id}', 'No Concretado')" class="bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-rose-600">Cerrar/No</button>
                                             ` : `<span class="text-xs text-slate-500 italic">Bloqueada (Solo Dueño)</span>`}
-                                            <button onclick='descargarPDFOrden(${JSON.stringify(o)})' class="bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-blue-600">PDF T&C</button>
+                                            <button onclick="descargarPDFOrdenId('${o.id}')" class="bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-blue-600">PDF T&C</button>
                                             ${puedeEliminar ? `<button onclick="eliminarOrdenSupabase('${o.id}')" class="bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-semibold hover:bg-rose-600">Eliminar</button>` : ''}
                                         </td>
                                     </tr>
@@ -1866,13 +1915,13 @@
                         vendContainer.innerHTML = listaVend.map(v => `
                             <div class="border border-slate-800 rounded-xl p-4 bg-slate-950/80 space-y-2">
                                 <div class="flex flex-wrap justify-between items-center gap-2">
-                                    <span class="font-bold text-white">${v.vendedor}</span>
+                                    <span class="font-bold text-white">${esc(v.vendedor)}</span>
                                     <span class="text-xs font-semibold bg-blue-950 text-blue-300 border border-blue-800 px-3 py-1 rounded-full">${v.count} ventas — $${v.monto.toFixed(2)}</span>
                                 </div>
                                 <div class="divide-y divide-slate-800/70 text-xs text-slate-300">
                                     ${v.ordenes.map(ord => `
                                         <div class="py-1.5 flex flex-wrap justify-between gap-2">
-                                            <span><strong>${ord.numero_orden}</strong> · Cliente: ${ord.cliente_nombre || 'N/A'} · Pago: ${ord.datos_pago?.metodo || 'N/A'}</span>
+                                            <span><strong>${esc(ord.numero_orden)}</strong> · Cliente: ${esc(ord.cliente_nombre || 'N/A')} · Pago: ${esc(ord.datos_pago?.metodo || 'N/A')}</span>
                                             <span class="font-bold text-emerald-400">$${parseFloat(ord.total || 0).toFixed(2)}</span>
                                         </div>
                                     `).join('')}
@@ -1893,19 +1942,19 @@
                             return `
                                 <div class="border border-slate-800 rounded-xl p-4 bg-slate-950/80 space-y-2">
                                     <div class="flex flex-wrap justify-between items-center gap-2">
-                                        <span class="font-bold text-white">${m}</span>
+                                        <span class="font-bold text-white">${esc(m)}</span>
                                         <span class="text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800 px-3 py-1 rounded-full">${info.count} órdenes — $${info.monto.toFixed(2)}</span>
                                     </div>
                                     <div class="divide-y divide-slate-800/70 text-xs text-slate-300">
                                         ${info.ordenes.map(ord => {
                                             const dp = ord.datos_pago || {};
                                             let extra = '';
-                                            if (m === 'Pago Móvil') extra = `Ref: ${dp.referencia || 'N/A'} · Tel: ${dp.telefono || 'N/A'} · Banco: ${dp.banco || 'N/A'}`;
-                                            else if (m === 'Tarjeta de Débito') extra = `Últimos 4: ${dp.ultimos_4_digitos || 'N/A'}`;
-                                            else if (m === 'Efectivo') extra = `Recibido: $${dp.monto_efectivo ?? ord.total} · Vuelto: $${dp.vuelto ?? 0}`;
+                                            if (m === 'Pago Móvil') extra = `Ref: ${esc(dp.referencia || 'N/A')} · Tel: ${esc(dp.telefono || 'N/A')} · Banco: ${esc(dp.banco || 'N/A')}`;
+                                            else if (m === 'Tarjeta de Débito') extra = `Últimos 4: ${esc(dp.ultimos_4_digitos || 'N/A')}`;
+                                            else if (m === 'Efectivo') extra = `Recibido: $${esc(dp.monto_efectivo ?? ord.total)} · Vuelto: $${esc(dp.vuelto ?? 0)}`;
                                             return `
                                                 <div class="py-1.5 flex flex-wrap justify-between gap-2">
-                                                    <span><strong>${ord.numero_orden}</strong> · ${ord.cliente_nombre || 'N/A'} · ${extra}</span>
+                                                    <span><strong>${esc(ord.numero_orden)}</strong> · ${esc(ord.cliente_nombre || 'N/A')} · ${extra}</span>
                                                     <span class="font-bold text-emerald-400">$${parseFloat(ord.total || 0).toFixed(2)}</span>
                                                 </div>
                                             `;
@@ -1954,7 +2003,7 @@
                                             <td class="p-2.5 font-semibold text-white">$${parseFloat(c.total_sistema || 0).toFixed(2)}</td>
                                             <td class="p-2.5 text-slate-200">$${parseFloat(c.total_contado || 0).toFixed(2)}</td>
                                             <td class="p-2.5 font-bold ${parseFloat(c.diferencia_total || 0) === 0 ? 'text-emerald-400' : 'text-rose-400'}">$${parseFloat(c.diferencia_total || 0).toFixed(2)}</td>
-                                            <td class="p-2.5 text-slate-400">${c.observaciones || 'Sin observaciones'}</td>
+                                            <td class="p-2.5 text-slate-400">${esc(c.observaciones || 'Sin observaciones')}</td>
                                         </tr>
                                     `).join('')}
                                 </tbody>
@@ -2183,7 +2232,7 @@
             const productosHtml = Array.isArray(orden.productos) ? orden.productos.map((p, idx) => `
                 <div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
                     <div>
-                        <p class="font-bold text-white">${idx + 1}. ${p.nombre || p.nombre_producto}</p>
+                        <p class="font-bold text-white">${idx + 1}. ${esc(p.nombre || p.nombre_producto)}</p>
                         <p class="text-xs text-slate-400">Cantidad: ${p.cantidad} | Precio Unitario: $${p.precio}</p>
                     </div>
                     <span class="font-semibold text-blue-300">$${p.precio * p.cantidad}</span>
@@ -2196,15 +2245,15 @@
                 pagoHtml = `
                     <div class="bg-emerald-950/70 p-3 rounded-xl border border-emerald-800 text-xs space-y-1 text-slate-200">
                         <p class="font-bold text-emerald-300">Detalle de Forma de Pago</p>
-                        <p><strong>Forma de Pago:</strong> ${dp.metodo || 'N/A'}</p>
-                        <p><strong>Nombre del Cliente:</strong> ${dp.cliente_nombre || orden.cliente_nombre || 'N/A'}</p>
-                        ${dp.referencia ? `<p><strong>Número de Referencia:</strong> ${dp.referencia}</p>` : ''}
-                        ${dp.monto !== undefined && dp.monto !== null ? `<p><strong>Monto:</strong> $${dp.monto}</p>` : ''}
-                        ${dp.telefono ? `<p><strong>Teléfono:</strong> ${dp.telefono}</p>` : ''}
-                        ${dp.banco ? `<p><strong>Banco:</strong> ${dp.banco}</p>` : ''}
-                        ${dp.ultimos_4_digitos ? `<p><strong>Últimos 4 Dígitos:</strong> ${dp.ultimos_4_digitos}</p>` : ''}
-                        ${dp.monto_efectivo !== undefined && dp.monto_efectivo !== null ? `<p><strong>Efectivo Recibido:</strong> $${dp.monto_efectivo}</p>` : ''}
-                        ${dp.vuelto !== undefined && dp.vuelto !== null ? `<p><strong>Vuelto:</strong> $${dp.vuelto}</p>` : ''}
+                        <p><strong>Forma de Pago:</strong> ${esc(dp.metodo || 'N/A')}</p>
+                        <p><strong>Nombre del Cliente:</strong> ${esc(dp.cliente_nombre || orden.cliente_nombre || 'N/A')}</p>
+                        ${dp.referencia ? `<p><strong>Número de Referencia:</strong> ${esc(dp.referencia)}</p>` : ''}
+                        ${dp.monto !== undefined && dp.monto !== null ? `<p><strong>Monto:</strong> $${esc(dp.monto)}</p>` : ''}
+                        ${dp.telefono ? `<p><strong>Teléfono:</strong> ${esc(dp.telefono)}</p>` : ''}
+                        ${dp.banco ? `<p><strong>Banco:</strong> ${esc(dp.banco)}</p>` : ''}
+                        ${dp.ultimos_4_digitos ? `<p><strong>Últimos 4 Dígitos:</strong> ${esc(dp.ultimos_4_digitos)}</p>` : ''}
+                        ${dp.monto_efectivo !== undefined && dp.monto_efectivo !== null ? `<p><strong>Efectivo Recibido:</strong> $${esc(dp.monto_efectivo)}</p>` : ''}
+                        ${dp.vuelto !== undefined && dp.vuelto !== null ? `<p><strong>Vuelto:</strong> $${esc(dp.vuelto)}</p>` : ''}
                     </div>
                 `;
             }
@@ -2212,16 +2261,16 @@
             document.getElementById('modal-orden-contenido').innerHTML = `
                 <div class="space-y-3">
                     <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1 text-slate-300">
-                        <p><strong>Estatus Actual:</strong> <span class="font-bold uppercase text-white">${orden.estatus || 'Pendiente'}</span></p>
+                        <p><strong>Estatus Actual:</strong> <span class="font-bold uppercase text-white">${esc(orden.estatus || 'Pendiente')}</span></p>
                         <p><strong>Fecha y Hora:</strong> ${orden.created_at ? new Date(orden.created_at).toLocaleString() : 'Reciente'}</p>
-                        <p><strong>Comercio Afiliado:</strong> ${orden.comercio_email || orden.dueno_email || 'polar'}</p>
-                        <p><strong>Vendedor Asignado:</strong> ${orden.vendedor_email || 'Sin asignar'}</p>
+                        <p><strong>Comercio Afiliado:</strong> ${esc(orden.comercio_email || orden.dueno_email || 'polar')}</p>
+                        <p><strong>Vendedor Asignado:</strong> ${esc(orden.vendedor_email || 'Sin asignar')}</p>
                     </div>
                     ${pagoHtml}
                     <div>
                         <h4 class="font-bold text-white mb-1">Datos del Cliente</h4>
-                        <p class="text-xs text-slate-300"><strong>Nombre:</strong> ${orden.cliente_nombre}</p>
-                        <p class="text-xs text-slate-300"><strong>Teléfono:</strong> ${orden.cliente_telefono}</p>
+                        <p class="text-xs text-slate-300"><strong>Nombre:</strong> ${esc(orden.cliente_nombre)}</p>
+                        <p class="text-xs text-slate-300"><strong>Teléfono:</strong> ${esc(orden.cliente_telefono)}</p>
                     </div>
                     <div>
                         <h4 class="font-bold text-white mb-2">Productos Solicitados</h4>
@@ -2381,7 +2430,7 @@
                 alert('Error al actualizar estatus: ' + error.message);
             } else {
                 alert(`Orden marcada como ${nuevoEstatus}`);
-                if ((datosSesionRol.rol || '').toLowerCase().includes('admin') || usuarioActual.email === 'elio.ravelo19@gmail.com') {
+                if (esAdminSesion()) {
                     cargarAuditoriaAdmin();
                 } else {
                     cargarEstadisticasDueno();
@@ -2700,7 +2749,7 @@
             const comercioId = (datosSesionRol?.comercio_email || datosSesionRol?.dueno_email || 'polar').toLowerCase().trim();
             const emailUsuario = (datosSesionRol?.email || usuarioActual?.email || '').toLowerCase().trim();
             const soloNombre = jarvisObtenerSoloNombre();
-            const esAdmin = rolLower.includes('admin') || emailUsuario === 'elio.ravelo19@gmail.com';
+            const esAdmin = rolLower.includes('admin');
             const esVendedor = rolLower === 'vendedor';
 
             const [{ data: pedidosAll }, { data: productosAll }, { data: vendedoresAll }] = await Promise.all([
@@ -2728,8 +2777,9 @@
             }
 
             const usuariosSistema = [
-                { nombre: 'Elio Ravelo (Admin)', email: 'elio.ravelo19@gmail.com', rol: 'Administrador', comercio: 'Global', activo: true },
-                { nombre: 'Dueño Antonio', email: 'antonio.01@gmail.com', rol: 'Dueño de Negocio', comercio: 'polar', activo: true },
+                ...(esAdmin && !(vendedoresAll || []).some(v => (v.email || '').toLowerCase() === emailUsuario)
+                    ? [{ nombre: 'Administrador principal', email: emailUsuario, rol: 'Administrador', comercio: 'Global', activo: true }]
+                    : []),
                 ...(vendedoresAll || []).map(v => ({
                     nombre: v.nombre || 'Sin nombre',
                     email: v.email || 'Sin correo',
@@ -2981,7 +3031,7 @@
             if (pideDetalle) {
                 const pideUsuarios = cmd.includes('usuario') || cmd.includes('usuarios');
                 const pideOrdenes = cmd.includes('orden') || cmd.includes('ordenes') || cmd.includes('órdenes') || cmd.includes('venta') || cmd.includes('ventas');
-                const esAdmin = (datosSesionRol?.rol || '').toLowerCase().includes('admin') || usuarioActual?.email === 'elio.ravelo19@gmail.com';
+                const esAdmin = (datosSesionRol?.rol || '').toLowerCase().includes('admin');
 
                 if (esAdmin) {
                     if (pideUsuarios && !pideOrdenes) await jarvisDarDetalles('usuarios', true);
@@ -3020,7 +3070,7 @@
             }
 
             const rolLower = (datosSesionRol.rol || '').toLowerCase();
-            const esAdmin = rolLower.includes('admin') || usuarioActual?.email === 'elio.ravelo19@gmail.com';
+            const esAdmin = rolLower.includes('admin');
             const esVendedor = rolLower === 'vendedor';
 
             if (esAdmin) {
